@@ -1,37 +1,33 @@
 // SPDX-License-Identifier: GPL-2.0
-// Combo box of the theme (QComboBox, QComboBox:hover/focus/disabled of the stylesheet)
+// Fluent combo box with crisp hairline border and sleek dropdown menu
 import QtQuick
 import QtQuick.Controls
 
 ComboBox {
     id: combo
 
-    // Hover of the combo box and its items is not on by default on every platform: without it the item under the
-    // mouse is not highlighted (ComboBox moves highlightedIndex by the hovered item)
     hoverEnabled: true
+    leftPadding: 10
+    rightPadding: 28
 
-    // Item of the list (QComboBox QAbstractItemView::item, :selected, :hover of the stylesheet)
     delegate: ItemDelegate {
         id: item
 
         width: ListView.view ? ListView.view.width : combo.width
         implicitHeight: 32
         hoverEnabled: true
-        leftPadding: 12
-        rightPadding: 12
+        leftPadding: 10
+        rightPadding: 10
 
-        // Arrays of strings (no textRole) and arrays of objects with textRole (choices of a field)
         text: combo.textRole.length > 0 ? modelData[combo.textRole] : modelData
         highlighted: combo.highlightedIndex === index
 
-        // Tool tip of the value ((legion.ui.value_tooltip) of choices of a field)
         ThemedToolTip {
             visible: item.hovered && text.length > 0
-            delay: 500
+            delay: 450
             text: typeof modelData === "object" && modelData !== null && modelData.tooltip !== undefined ? modelData.tooltip : ""
         }
 
-        // Badge of the value (objects with badge, e.g. "Not on Linux"): muted text and the badge on the right
         readonly property string badge: typeof modelData === "object" && modelData !== null && modelData.badge !== undefined ? modelData.badge : ""
 
         contentItem: Item {
@@ -41,13 +37,14 @@ ComboBox {
                 id: label
 
                 anchors.left: parent.left
+                anchors.leftMargin: 4
                 anchors.right: badgeItem.visible ? badgeItem.left : parent.right
                 anchors.rightMargin: badgeItem.visible ? 8 : 0
                 anchors.verticalCenter: parent.verticalCenter
                 text: item.text
-                font.bold: item.highlighted && theme.styled
+                font.bold: item.highlighted
                 font.pixelSize: theme.fontPixelSize
-                color: item.highlighted ? theme.accentText
+                color: item.highlighted ? theme.text
                      : item.hovered ? theme.itemHoverText : theme.text
                 opacity: item.badge.length > 0 && !item.highlighted ? 0.6 : 1
                 verticalAlignment: Text.AlignVCenter
@@ -65,7 +62,7 @@ ComboBox {
                 radius: height / 2
                 color: "transparent"
                 border.width: 1
-                border.color: item.highlighted ? theme.accentText : "#ffb347"
+                border.color: theme.warning
 
                 Text {
                     id: badgeText
@@ -73,47 +70,53 @@ ComboBox {
                     anchors.centerIn: parent
                     text: item.badge
                     font.pixelSize: theme.fontPixelSize - 2
-                    color: item.highlighted ? theme.accentText : "#ffb347"
+                    color: theme.warning
                 }
             }
         }
 
         background: Rectangle {
-            radius: 6
-            color: item.highlighted ? theme.accent
+            radius: theme.inputRadius
+            color: item.highlighted ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.18)
                  : item.hovered ? theme.itemHoverBackground : "transparent"
 
-            // Selection: gradient to the hover accent and the left bar
+            // WinUI3 left selection pill indicator
             Rectangle {
-                anchors.fill: parent
-                visible: item.highlighted && theme.styled
-                radius: parent.radius
-
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: theme.accent }
-                    GradientStop { position: 1.0; color: theme.accentHover }
-                }
-            }
-
-            Rectangle {
-                visible: item.highlighted && theme.styled
-                width: 4
-                height: parent.height
-                color: theme.accentHover
+                visible: item.highlighted
+                x: 2
+                anchors.verticalCenter: parent.verticalCenter
+                width: 3
+                height: parent.height - 12
+                radius: 1.5
+                color: theme.accent
             }
         }
     }
 
-    // List (QComboBox QAbstractItemView of the stylesheet)
-    // Highest list of the choices, a longer one scrolls (e.g. the running applications of the automatic switching)
+    contentItem: Text {
+        leftPadding: 0
+        rightPadding: 0
+        text: combo.displayText
+        font.pixelSize: theme.fontPixelSize
+        color: combo.enabled ? theme.text : theme.disabledText
+        verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideRight
+    }
+
+    indicator: Text {
+        x: combo.width - width - 10
+        y: combo.topPadding + (combo.availableHeight - height) / 2
+        text: "▾"
+        font.pixelSize: 11
+        color: combo.enabled ? theme.subtext : theme.disabledText
+    }
+
     property int maxPopupHeight: 360
 
     popup: Popup {
-        y: combo.height + 2
+        y: combo.height + 4
         width: combo.width
         padding: 4
-        // Kept inside the window: shown above the combo box or made smaller near the bottom edge
         margins: 8
         implicitHeight: Math.min(contentItem.implicitHeight + topPadding + bottomPadding, combo.maxPopupHeight)
 
@@ -133,21 +136,22 @@ ComboBox {
 
         background: Rectangle {
             color: theme.popupBackground
-            radius: theme.styled ? 8 : 2
-            border.width: theme.styled ? 2 : 1
-            border.color: theme.styled ? theme.accent : theme.groupBorder
+            radius: theme.radius
+            border.width: 1
+            border.color: theme.groupBorder
         }
     }
 
     background: Rectangle {
         implicitWidth: 140
-        implicitHeight: 28
+        implicitHeight: 32
 
         radius: theme.inputRadius
-        color: combo.enabled ? (theme.styled ? "transparent" : theme.base) : theme.inputDisabledBackground
-        border.width: theme.styled ? 2 : 1
+        color: !combo.enabled ? theme.inputDisabledBackground
+             : combo.hovered || combo.popup.visible ? theme.cardHover : theme.base
+        border.width: 1
         border.color: !combo.enabled ? theme.inputDisabledBorder
-                    : (combo.hovered || combo.visualFocus || combo.popup.visible) ? theme.accentHover
-                    : (theme.styled ? theme.accent : theme.groupBorder)
+                    : (combo.popup.visible || combo.visualFocus) ? theme.accent
+                    : combo.hovered ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.55) : theme.groupBorder
     }
 }

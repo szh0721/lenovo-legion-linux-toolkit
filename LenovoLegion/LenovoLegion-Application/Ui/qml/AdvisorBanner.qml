@@ -24,9 +24,9 @@ Rectangle {
     }
 
     visible: advisor.enabled
-    implicitHeight: 34
+    implicitHeight: 36
     radius: theme.radius
-    color: hover.hovered ? theme.itemHoverBackground : theme.groupBackground
+    color: hover.hovered ? theme.cardHover : theme.groupBackground
     border.width: 1
     border.color: panel.opened ? theme.accent : theme.groupBorder
 
@@ -70,7 +70,7 @@ Rectangle {
             Layout.fillWidth: true
             text: advisor.headline.length > 0 ? advisor.headline : advisor.summary
             elide: Text.ElideRight
-            color: theme.disabledText
+            color: theme.subtext
         }
 
         // Number of the findings in the color of the worst one

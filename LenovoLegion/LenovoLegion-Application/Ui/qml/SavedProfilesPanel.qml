@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0
-// Quick switch of the profiles saved in the profile management (toolbar page "Profiles", ProfilesPage):
-// the saved profiles of the daemon (PROFILES), Load applies the selected one at once (without the confirmation
-// of the management page) and all pages read the data again
+// Compact Fluent quick-switcher for saved profiles
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -11,22 +9,17 @@ Section {
     id: panel
 
     title: "Saved Profiles"
-
-    // Outside of a SettingsPage: font of the theme
     font.pixelSize: theme.fontPixelSize
 
     source: DataSource {
         id: profiles
-
         dataType: "PROFILES"
     }
 
     readonly property var names: {
         const result = []
-
-        for (let i = 0; i < (profiles.count("profiles", profiles.revision)); ++i)
+        for (let i = 0; i < profiles.count("profiles", profiles.revision); ++i)
             result.push(profiles.value("profiles[" + i + "].name", profiles.revision))
-
         return result
     }
 
@@ -35,57 +28,47 @@ Section {
     }
 
     enabled: profiles.available
-
-    // Not squeezed by the power profiles above it (they fill the column): at least the height of its content
     Layout.minimumHeight: implicitHeight
 
     Label {
         Layout.fillWidth: true
-
         visible: profiles.available && panel.names.length === 0
-        text: "No saved profiles (Profiles page)"
-        color: theme.disabledText
+        text: "No saved profiles yet — create one on the Profiles page."
+        color: theme.subtext
+        font.pixelSize: theme.fontPixelSize - 1
         wrapMode: Text.Wrap
-        horizontalAlignment: Text.AlignHCenter
     }
 
-    ThemedComboBox {
-        id: selection
-
+    RowLayout {
         Layout.fillWidth: true
-        Layout.topMargin: 4
-
         visible: panel.names.length > 0
-        model: panel.names
+        spacing: 8
 
-        // The list can come after the combo box was created: the first profile is selected
-        onCountChanged: if (currentIndex < 0 && count > 0) currentIndex = 0
+        ThemedComboBox {
+            id: selection
 
-        // The list can be changed in the profile management: read it again when the list is opened
-        onPressedChanged: if (pressed) profiles.reload()
+            Layout.fillWidth: true
+            model: panel.names
+            onCountChanged: if (currentIndex < 0 && count > 0) currentIndex = 0
+            onPressedChanged: if (pressed) profiles.reload()
 
-        ThemedToolTip {
-            visible: selection.hovered && text.length > 0
-            delay: 500
-            text: panel.description(selection.currentIndex)
+            ThemedToolTip {
+                visible: selection.hovered && text.length > 0
+                delay: 450
+                text: panel.description(selection.currentIndex)
+            }
         }
-    }
 
-    ThemedButton {
-        Layout.fillWidth: true
-        Layout.topMargin: 6
-        Layout.bottomMargin: 2
-
-        visible: panel.names.length > 0
-        text: "Load"
-        enabled: selection.currentIndex >= 0
-        onClicked: {
-            const name = selection.currentText
-
-            if (profiles.sendCommand({ "action": "LOAD", "name": name }))
-                profiles.reloadAllSources()
-
-            selection.currentIndex = Math.max(0, panel.names.indexOf(name))
+        ThemedButton {
+            primary: true
+            text: "Load"
+            enabled: selection.currentIndex >= 0
+            onClicked: {
+                const name = selection.currentText
+                if (profiles.sendCommand({ "action": "LOAD", "name": name }))
+                    profiles.reloadAllSources()
+                selection.currentIndex = Math.max(0, panel.names.indexOf(name))
+            }
         }
     }
 }

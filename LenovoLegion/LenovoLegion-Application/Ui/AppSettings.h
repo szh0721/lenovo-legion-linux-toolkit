@@ -31,7 +31,7 @@ class AppSettings : public QObject
     // for the user by the standard override ~/.config/autostart/lenovo-legion-agent.desktop (Hidden=true)
     Q_PROPERTY(bool desktopNotifications READ desktopNotifications WRITE setDesktopNotifications NOTIFY changed)
 
-    // ApplicationSettings::ThemeType: 0 no theme, 1 white, 2 gray, 3 dark
+    // ApplicationSettings::ThemeType: 0 no theme, 1 white, 2 gray, 3 dark, 4 fluent dark
     Q_PROPERTY(int  theme          READ theme          WRITE setTheme          NOTIFY changed)
 
 public:

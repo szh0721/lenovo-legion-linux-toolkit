@@ -137,6 +137,7 @@ RowLayout {
 
     ThemedButton {
         visible: bar.showApply
+        primary: true
         text: "Apply"
         enabled: bar.source !== null && bar.source.dirty
         onClicked: bar.source.apply()

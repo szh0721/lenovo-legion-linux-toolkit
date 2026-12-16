@@ -1,23 +1,38 @@
 // SPDX-License-Identifier: GPL-2.0
-// Range slider of the theme (two handles, the same look as ThemedSlider: QSlider::groove, ::sub-page, ::handle)
+// Fluent range slider matching ThemedSlider
 import QtQuick
 import QtQuick.Controls
 
 RangeSlider {
     id: control
 
-    component ThemedHandle: Rectangle {
+    hoverEnabled: true
+
+    component ThemedHandle: Item {
         required property var node
 
         implicitWidth: 20
         implicitHeight: 20
-        radius: width / 2
 
-        // Disabled handle: light gray in all stylesheets (QSlider::handle:disabled)
-        color: control.enabled ? theme.sliderHandle : (theme.styled ? "#e0e0e0" : theme.disabledBackground)
-        border.width: 2
-        border.color: !control.enabled ? theme.inputDisabledBorder
-                    : (node.hovered || node.pressed) ? theme.accentHover : theme.accent
+        Rectangle {
+            anchors.centerIn: parent
+            width: 16
+            height: 16
+            radius: 8
+            color: control.enabled ? theme.sliderHandle : theme.disabledBackground
+            border.width: 1
+            border.color: control.enabled ? theme.groupBorder : theme.inputDisabledBorder
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: node.pressed ? 7 : node.hovered ? 11 : 9
+                height: width
+                radius: width / 2
+                color: control.enabled ? (node.hovered || node.pressed ? theme.accentHover : theme.accent) : theme.disabledText
+
+                Behavior on width { NumberAnimation { duration: 90 } }
+            }
+        }
     }
 
     background: Rectangle {
@@ -25,32 +40,20 @@ RangeSlider {
         y: control.topPadding + (control.availableHeight - height) / 2
 
         implicitWidth: 200
-        implicitHeight: 6
+        implicitHeight: 4
         width: control.availableWidth
         height: implicitHeight
 
-        radius: 3
+        radius: 2
         color: control.enabled ? theme.sliderGroove : theme.inputDisabledBackground
-        border.width: 1
-        border.color: control.enabled ? theme.sliderGroove : theme.inputDisabledBorder
 
-        // Filled part between the handles
         Rectangle {
             x: control.first.visualPosition * parent.width
             width: (control.second.visualPosition - control.first.visualPosition) * parent.width
             height: parent.height
 
-            radius: 3
-            color: control.enabled ? theme.accent : (theme.styled ? theme.inputDisabledBorder : theme.disabledBackground)
-            gradient: control.enabled && theme.styled ? fill : null
-
-            Gradient {
-                id: fill
-
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: theme.accent }
-                GradientStop { position: 1.0; color: theme.accentHover }
-            }
+            radius: 2
+            color: control.enabled ? theme.accent : theme.inputDisabledBorder
         }
     }
 

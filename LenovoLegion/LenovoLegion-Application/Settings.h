@@ -76,10 +76,11 @@ public:
     Q_ENUM(SettingType)
 
     enum class ThemeType {
-        NoTheme     = 0,
-        WhiteTheme  = 1,
-        GrayTheme   = 2,
-        DarkTheme   = 3
+        NoTheme         = 0,
+        WhiteTheme      = 1,
+        GrayTheme       = 2,
+        DarkTheme       = 3,
+        FluentDarkTheme = 4
     };
     Q_ENUM(ThemeType)
 

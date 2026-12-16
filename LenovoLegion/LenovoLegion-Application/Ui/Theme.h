@@ -24,11 +24,21 @@ class Theme : public QObject
     Q_OBJECT
 
     Q_PROPERTY(bool    styled           READ styled           NOTIFY changed)   // false = NoTheme, system look
+    Q_PROPERTY(bool    dark             READ dark             NOTIFY changed)   // true = dark palette (Fluent Dark, Classic Dark, dark system)
     Q_PROPERTY(QColor  window           READ window           NOTIFY changed)
+    Q_PROPERTY(QColor  sidebar          READ sidebar          NOTIFY changed)   // left navigation rail surface
     Q_PROPERTY(QColor  text             READ text             NOTIFY changed)
+    Q_PROPERTY(QColor  subtext          READ subtext          NOTIFY changed)   // secondary / muted readable text
     Q_PROPERTY(QColor  base             READ base             NOTIFY changed)   // background of inputs
     Q_PROPERTY(QColor  groupBackground  READ groupBackground  NOTIFY changed)
+    Q_PROPERTY(QColor  cardHover        READ cardHover        NOTIFY changed)   // elevated card hover surface
     Q_PROPERTY(QColor  groupBorder      READ groupBorder      NOTIFY changed)
+    Q_PROPERTY(QColor  chartBackground  READ chartBackground  NOTIFY changed)   // background of HistoryChart cards
+    Q_PROPERTY(QColor  chartGrid        READ chartGrid        NOTIFY changed)   // subtle gridlines in HistoryChart
+    Q_PROPERTY(QColor  chartAxisText    READ chartAxisText    NOTIFY changed)   // axis text in HistoryChart
+    Q_PROPERTY(QColor  success          READ success          CONSTANT)
+    Q_PROPERTY(QColor  warning          READ warning          CONSTANT)
+    Q_PROPERTY(QColor  danger           READ danger           CONSTANT)
     Q_PROPERTY(QColor  titleBackground  READ titleBackground  NOTIFY changed)
     Q_PROPERTY(QColor  titleBackgroundEnd READ titleBackgroundEnd NOTIFY changed)   // end of the horizontal gradient of QGroupBox::title
     Q_PROPERTY(QColor  titleText        READ titleText        NOTIFY changed)
@@ -59,7 +69,7 @@ class Theme : public QObject
     Q_PROPERTY(QColor  listText READ listText NOTIFY changed)   // text of a list
     Q_PROPERTY(QColor  listSelectedText READ listSelectedText NOTIFY changed)   // text of a selected item
     Q_PROPERTY(QColor  buttonChecked    READ buttonChecked    NOTIFY changed)   // checked push button (QPushButton:checked)
-    Q_PROPERTY(QColor  modified         READ modified         CONSTANT)         // label of a changed value not applied yet
+    Q_PROPERTY(QColor  modified         READ modified         NOTIFY changed)   // label of a changed value not applied yet
     Q_PROPERTY(int     radius           READ radius           NOTIFY changed)
     Q_PROPERTY(int     inputRadius      READ inputRadius      NOTIFY changed)
     Q_PROPERTY(int     fontPixelSize    READ fontPixelSize    NOTIFY changed)
@@ -71,11 +81,21 @@ public:
     void setTheme(ApplicationSettings::ThemeType theme);
 
     bool   styled() const             { return m_styled; }
+    bool   dark() const               { return m_dark; }
     QColor window() const             { return m_window; }
+    QColor sidebar() const            { return m_sidebar; }
     QColor text() const               { return m_text; }
+    QColor subtext() const            { return m_subtext; }
     QColor base() const               { return m_base; }
     QColor groupBackground() const    { return m_groupBackground; }
+    QColor cardHover() const          { return m_cardHover; }
     QColor groupBorder() const        { return m_groupBorder; }
+    QColor chartBackground() const    { return m_chartBackground; }
+    QColor chartGrid() const          { return m_chartGrid; }
+    QColor chartAxisText() const      { return m_chartAxisText; }
+    QColor success() const            { return QColor("#3fb950"); }
+    QColor warning() const            { return QColor("#f59e0b"); }
+    QColor danger() const             { return QColor("#ef4444"); }
     QColor titleBackground() const    { return m_titleBackground; }
     QColor titleBackgroundEnd() const { return m_titleBackgroundEnd; }
     QColor titleText() const          { return m_titleText; }
@@ -109,7 +129,7 @@ public:
     /*
      * The change color of the former widget pages (#995e5e), for all themes
      */
-    QColor modified() const           { return QColor("#995e5e"); }
+    QColor modified() const           { return m_modified; }
     int    radius() const             { return m_radius; }
     int    inputRadius() const        { return m_inputRadius; }
     int    fontPixelSize() const      { return m_fontPixelSize; }
@@ -121,11 +141,19 @@ signals:
 private:
 
     bool   m_styled;
+    bool   m_dark;
     QColor m_window;
+    QColor m_sidebar;
     QColor m_text;
+    QColor m_subtext;
     QColor m_base;
     QColor m_groupBackground;
+    QColor m_cardHover;
     QColor m_groupBorder;
+    QColor m_chartBackground;
+    QColor m_chartGrid;
+    QColor m_chartAxisText;
+    QColor m_modified;
     QColor m_titleBackground;
     QColor m_titleBackgroundEnd;
     QColor m_titleText;

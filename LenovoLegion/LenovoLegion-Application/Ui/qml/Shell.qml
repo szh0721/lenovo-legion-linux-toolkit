@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-2.0
-// Window of the generic GUI (MainWindow, UiDesign.md): header with the logo (About) and the navigation of the pages,
-// the current page, status bar with the daemon (Reconnect), the power profile and the battery. Pages which need the
-// daemon are shown only when it is connected (created again after a reconnection, they read the data again); Settings
-// and Help work also without it.
+// Modern Fluent Dark Shell inspired by Lenovo Legion Toolkit:
+//  - Left vertical NavigationView sidebar (Dashboard, Power & Thermal, CPU Tuning, GPU & Device, Profiles, Keyboard;
+//    footer: Settings, Information, Help, Exit),
+//  - Persistent daemon-connected workspace (instant page switching, live sensor buffers preserved, all advisorId pages
+//    kept alive for Power Assistant navigation & quick fixes; cleanly torn down and rebuilt on daemon reconnect),
+//  - Power Assistant banner and compact bottom status bar.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import LenovoLegion.Ui 1.0
 
-// Control: palette and font of the theme for all pages
 Control {
     id: shell
 
@@ -18,22 +19,43 @@ Control {
         color: theme.window
     }
 
-    // Pages of the navigation: main pages on the left, the others on the right
     readonly property var pages: [
-        { name: "Home",        icon: "home",        url: "qrc:/ui/HomePage.qml",        daemon: true,  right: false },
-        { name: "Profiles",    icon: "profiles",    url: "qrc:/ui/ProfilesPage.qml",    daemon: true,  right: false },
-        { name: "Keyboard",    icon: "keyboard",    url: "qrc:/ui/KeyboardPage.qml",    daemon: true,  right: false },
-        { name: "Settings",    icon: "settings",    url: "qrc:/ui/PreferencesPage.qml", daemon: false, right: true },
-        { name: "Information", icon: "information", url: "qrc:/ui/InformationPage.qml", daemon: true,  right: true },
-        { name: "Help",        icon: "help",        url: "qrc:/ui/HelpPage.qml",        daemon: false, right: true }
+        { id: "dashboard",   name: "Dashboard",       icon: "home",        daemon: true,  footer: false },
+        { id: "power",       name: "Power & Thermal", icon: "limits",      daemon: true,  footer: false },
+        { id: "cpu",         name: "CPU Tuning",      icon: "cpu",         daemon: true,  footer: false },
+        { id: "device",      name: "GPU & Device",    icon: "gpu",         daemon: true,  footer: false },
+        { id: "profiles",    name: "Profiles",        icon: "profiles",    daemon: true,  footer: false },
+        { id: "keyboard",    name: "Keyboard",        icon: "keyboard",    daemon: true,  footer: false },
+        { id: "settings",    name: "Settings",        icon: "settings",    daemon: false, footer: true  },
+        { id: "information", name: "Information",     icon: "information", daemon: true,  footer: true  },
+        { id: "help",        name: "Help",            icon: "help",        daemon: false, footer: true  }
     ]
 
-    property int currentPage: 0
+    property string currentPageId: "dashboard"
+    property int    powerTabIndex: 0
+    property int    cpuTabIndex: 0
+    property int    deviceTabIndex: 0
 
-    readonly property var  current: pages[currentPage]
+    readonly property var  current: {
+        for (const page of pages)
+            if (page.id === currentPageId)
+                return page
+        return pages[0]
+    }
+    readonly property bool isStandalone: current.id === "settings" || current.id === "help"
     readonly property bool pageShown: !current.daemon || appState.connected
 
-    // Theme of the controls (the same as SettingsPage)
+    function navigateTo(sectionId, tabIndex) {
+        if (sectionId === "power" && tabIndex !== undefined)
+            powerTabIndex = tabIndex
+        else if (sectionId === "cpu" && tabIndex !== undefined)
+            cpuTabIndex = tabIndex
+        else if (sectionId === "device" && tabIndex !== undefined)
+            deviceTabIndex = tabIndex
+
+        currentPageId = sectionId
+    }
+
     palette.window:          theme.window
     palette.windowText:      theme.text
     palette.text:            theme.text
@@ -51,8 +73,6 @@ Control {
             about.open()
         }
 
-        // Camera shutter (Legion WMI utility event): the firmware reports only its changes, its state can not be read;
-        // a low wattage power adapter connected (the daemon tells it once, the battery indicator shows it as well)
         function onDaemonNotification(notification) {
             if (notification.action === "POWER_ADAPTER_LOW_WATTAGE") {
                 hardwareNotifications.notify("Power adapter", "Low wattage power adapter connected\nThe performance of the notebook is limited.",
@@ -60,7 +80,6 @@ Control {
                 return
             }
 
-            // The daemon loaded a profile by a rule of the automatic switching (the data are read again)
             if (notification.action === "PROFILE_LOADED_AUTOMATICALLY") {
                 hardwareNotifications.notify("Profiles", "Profile '" + notification.profile + "' loaded automatically\n" + shell.capitalized(notification.reason) + ".",
                                              "info", "automation")
@@ -77,8 +96,25 @@ Control {
         }
     }
 
-    // State of the RGB keyboard for the navigation (the same test as KeyboardPage: the module answers also without a
-    // keyboard, the brightness range is 0 then), only the brightness range is requested
+    // Power Assistant navigation to any sub-tab
+    Connections {
+        target: advisor
+
+        function onNavigateRequested(target) {
+            switch (target) {
+            case "power":       shell.navigateTo("power", 0); break
+            case "fan-curve":   shell.navigateTo("power", 1); break
+            case "cpu-control": shell.navigateTo("cpu", 0); break
+            case "cpu-freq":    shell.navigateTo("cpu", 1); break
+            case "cpu-power":   shell.navigateTo("cpu", 2); break
+            case "gpu":         shell.navigateTo("device", 0); break
+            case "device":      shell.navigateTo("device", 1); break
+            case "system":      shell.navigateTo("device", 2); break
+            default:            shell.navigateTo("dashboard"); break
+            }
+        }
+    }
+
     DataSource {
         id: keyboardState
 
@@ -86,41 +122,33 @@ Control {
         request: ({ "request_flags": 0x020 })
     }
 
-    // 4-zone RGB keyboard (another protocol than the per-key keyboards): the page Keyboard shows Keyboard4ZonePage
     DataSource {
         id: keyboard4Zone
 
         dataType: "KEYBOARD_FOUR_ZONE"
     }
 
-    // The releases of the application, the daemon and the kernel modules (status bar: restart needed)
     VersionCheck {
         id: versionCheck
     }
 
-    readonly property bool perKeyKeyboard: keyboardState.available && keyboardState.value("britness.max", keyboardState.revision) > 0
+    readonly property bool   perKeyKeyboard: keyboardState.available && keyboardState.value("britness.max", keyboardState.revision) > 0
+    readonly property string keyboardUrl: !perKeyKeyboard && keyboard4Zone.available ? "qrc:/ui/Keyboard4ZonePage.qml" : "qrc:/ui/KeyboardPage.qml"
 
-    // Page of a navigation entry: the 4-zone keyboard page instead of the per-key one when only a 4-zone keyboard is found
     function capitalized(text) {
         const value = String(text ?? "")
         return value.length > 0 ? value.charAt(0).toUpperCase() + value.slice(1) : value
     }
 
-    function pageUrl(page) {
-        return page.name === "Keyboard" && !shell.perKeyKeyboard && keyboard4Zone.available ? "qrc:/ui/Keyboard4ZonePage.qml" : page.url
-    }
-
-    // Navigation of a page without data: grayed with the reason in the tool tip (the same as the tabs of HomePage),
-    // without the connection the pages show the card "Not connected" instead
-    function pageAvailable(name) {
-        if (name !== "Keyboard" || !appState.connected)
+    function pageAvailable(id) {
+        if (id !== "keyboard" || !appState.connected)
             return true
 
         return shell.perKeyKeyboard || keyboard4Zone.available
     }
 
-    function pageReason(name) {
-        if (name !== "Keyboard")
+    function pageReason(id) {
+        if (id !== "keyboard")
             return ""
 
         if (keyboardState.moduleError.length > 0)
@@ -129,78 +157,148 @@ Control {
         return keyboardState.available ? "No supported RGB keyboard (per-key USB 048d:c1xx, c6xx, c9xx or 4-zone) was found" : keyboardState.lastError
     }
 
-    // Button of the navigation: icon and name, the current page with the light bar of the accent (like the view
-    // switcher of the keyboard)
-    component NavButton: AbstractButton {
-        id: navButton
+    // WinUI3 / LLT sidebar navigation item
+    component NavItem: AbstractButton {
+        id: navItem
 
         property string iconName
         property bool   current: false
-
-        // Page without data: grayed, but selectable (the page shows the reason), the reason in the tool tip
         property bool   available: true
         property string reason
         readonly property bool grayed: !available && !current
 
-        implicitHeight: 40
-        implicitWidth: navRow.implicitWidth + 28
+        Layout.fillWidth: true
+        implicitHeight: 38
         hoverEnabled: true
 
         background: Rectangle {
-            radius: theme.radius
-            color: navButton.current ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.16)
-                 : navButton.hovered ? theme.itemHoverBackground : "transparent"
-            border.width: navButton.current ? 1 : 0
-            border.color: Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.5)
+            radius: theme.inputRadius
+            color: navItem.current ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, theme.dark ? 0.16 : 0.12)
+                 : navItem.hovered ? theme.itemHoverBackground : "transparent"
 
+            // WinUI3 vertical active indicator pill on left edge
             Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 3
-                width: parent.width - 2 * parent.radius
-                height: 3
+                visible: navItem.current
+                x: 2
+                anchors.verticalCenter: parent.verticalCenter
+                width: 3
+                height: 18
                 radius: 1.5
-                visible: navButton.current
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: theme.accent }
-                    GradientStop { position: 1.0; color: theme.accentHover }
-                }
+                color: theme.accent
             }
         }
 
-        contentItem: Item {
-            implicitWidth: navRow.implicitWidth
-            implicitHeight: navRow.implicitHeight
+        contentItem: RowLayout {
+            spacing: 11
 
-            Row {
-                id: navRow
+            Item { Layout.preferredWidth: 6 }
 
-                anchors.centerIn: parent
-                spacing: 8
-
-                TintedIcon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 18
-                    height: 18
-                    source: "qrc:/ui/icons/" + navButton.iconName + ".svg"
-                    color: navButton.current ? theme.accentHover : navButton.grayed ? theme.disabledText
-                         : navButton.hovered ? theme.itemHoverText : theme.text
-                }
-
-                Label {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: navButton.text
-                    font.bold: navButton.current
-                    color: navButton.grayed ? theme.disabledText : navButton.hovered && !navButton.current ? theme.itemHoverText : theme.text
-                }
+            TintedIcon {
+                Layout.alignment: Qt.AlignVCenter
+                Layout.preferredWidth: 17
+                Layout.preferredHeight: 17
+                source: "qrc:/ui/icons/" + navItem.iconName + ".svg"
+                color: navItem.current ? theme.accent
+                     : navItem.grayed ? theme.disabledText
+                     : navItem.hovered ? theme.text : theme.subtext
             }
+
+            Label {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                text: navItem.text
+                font.bold: navItem.current
+                color: navItem.current ? theme.text
+                     : navItem.grayed ? theme.disabledText
+                     : navItem.hovered ? theme.text : theme.subtext
+                elide: Text.ElideRight
+            }
+
+            Item { Layout.preferredWidth: 4 }
         }
 
         ThemedToolTip {
-            visible: navButton.hovered && !navButton.available && navButton.reason.length > 0
-            delay: 500
-            text: navButton.reason
+            visible: navItem.hovered && !navItem.available && navItem.reason.length > 0
+            delay: 450
+            text: navItem.reason
+        }
+    }
+
+    // Sub-tabbed workspace section (Power & Thermal, CPU Tuning, GPU & Device)
+    component SubTabPage: Item {
+        id: subPage
+
+        property string sectionTitle
+        property string sectionSubtitle: ""
+        property int    tabIndex: 0
+        default property alias tabContent: stack.data
+
+        signal tabActivated(int index)
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 16
+            anchors.bottomMargin: 8
+            spacing: 12
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 16
+
+                ColumnLayout {
+                    spacing: 2
+
+                    Label {
+                        text: subPage.sectionTitle
+                        font.pixelSize: theme.fontPixelSize + 8
+                        font.bold: true
+                        color: theme.text
+                    }
+
+                    Label {
+                        visible: subPage.sectionSubtitle.length > 0
+                        text: subPage.sectionSubtitle
+                        font.pixelSize: theme.fontPixelSize - 1
+                        color: theme.subtext
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                ThemedTabBar {
+                    id: subTabs
+
+                    currentIndex: subPage.tabIndex
+                    onCurrentIndexChanged: {
+                        if (currentIndex !== subPage.tabIndex)
+                            subPage.tabActivated(currentIndex)
+                    }
+
+                    Repeater {
+                        model: stack.children
+
+                        delegate: ThemedTabButton {
+                            required property var modelData
+                            required property int index
+
+                            text: modelData.tabText
+                            available: modelData.available
+                            reason: modelData.reason
+                            hint: modelData.description
+                            iconSource: modelData.platform === "lenovo" ? "qrc:/images/icons/LenovoLegionIco.png" : ""
+                            functionIcon: modelData.tabIcon !== undefined ? "qrc:/ui/icons/" + modelData.tabIcon + ".svg" : ""
+                        }
+                    }
+                }
+            }
+
+            StackLayout {
+                id: stack
+
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                currentIndex: subPage.tabIndex
+            }
         }
     }
 
@@ -208,203 +306,237 @@ Control {
         anchors.fill: parent
         spacing: 0
 
-        // Header: logo (About), name, navigation
-        Rectangle {
+        RowLayout {
             Layout.fillWidth: true
-            implicitHeight: 60
+            Layout.fillHeight: true
+            spacing: 0
 
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: theme.groupBackground }
-                GradientStop { position: 1.0; color: theme.window }
-            }
-
-            // Light line of the accent at the bottom
+            // Left Vertical Navigation Sidebar (LLT NavigationStore style)
             Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                height: 2
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: theme.accent }
-                    GradientStop { position: 0.5; color: theme.accentHover }
-                    GradientStop { position: 1.0; color: Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.0) }
-                }
-            }
+                id: sidebar
 
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 14
-                anchors.rightMargin: 10
-                anchors.bottomMargin: 2
-                spacing: 6
+                Layout.preferredWidth: 216
+                Layout.fillHeight: true
+                color: theme.sidebar
 
-                // Logo and name: About
-                AbstractButton {
-                    id: brand
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 10
+                    spacing: 4
 
-                    Layout.rightMargin: 18
-                    implicitHeight: 48
-                    implicitWidth: brandRow.implicitWidth + 12
-                    hoverEnabled: true
-                    onClicked: about.open()
+                    // Brand Header (About)
+                    AbstractButton {
+                        id: brand
 
-                    background: Rectangle {
-                        radius: theme.radius
-                        color: brand.hovered ? theme.itemHoverBackground : "transparent"
-                    }
+                        Layout.fillWidth: true
+                        Layout.bottomMargin: 10
+                        implicitHeight: 54
+                        hoverEnabled: true
+                        onClicked: about.open()
 
-                    contentItem: Item {
-                        implicitWidth: brandRow.implicitWidth
-                        implicitHeight: brandRow.implicitHeight
+                        background: Rectangle {
+                            radius: theme.radius
+                            color: brand.hovered ? theme.itemHoverBackground : "transparent"
+                        }
 
-                        Row {
-                            id: brandRow
-
-                            anchors.verticalCenter: parent.verticalCenter
-                            x: 6
+                        contentItem: RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 8
                             spacing: 10
 
                             LegionLogo {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 36
-                                height: 36
+                                Layout.alignment: Qt.AlignVCenter
+                                Layout.preferredWidth: 32
+                                Layout.preferredHeight: 32
                             }
 
-                            Column {
-                                anchors.verticalCenter: parent.verticalCenter
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
                                 spacing: 0
 
                                 Label {
-                                    text: "Lenovo Legion"
+                                    text: "Legion Toolkit"
                                     font.bold: true
-                                    font.pixelSize: theme.fontPixelSize + 3
-                                    color: brand.hovered ? theme.itemHoverText : theme.text
+                                    font.pixelSize: theme.fontPixelSize + 2
+                                    color: theme.text
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
                                 }
 
                                 Label {
-                                    text: "Linux Toolkit"
-                                    color: brand.hovered ? theme.itemHoverText : theme.disabledText
+                                    text: "Linux Edition"
+                                    font.pixelSize: theme.fontPixelSize - 2
+                                    color: theme.subtext
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
                                 }
+                            }
+                        }
+
+                        ThemedToolTip {
+                            visible: brand.hovered
+                            delay: 500
+                            text: "About Lenovo Legion Linux Toolkit"
+                        }
+                    }
+
+                    // Primary navigation entries
+                    Repeater {
+                        model: shell.pages.filter(p => !p.footer)
+
+                        delegate: NavItem {
+                            required property var modelData
+
+                            text: modelData.name
+                            iconName: modelData.icon
+                            current: shell.currentPageId === modelData.id
+                            available: shell.pageAvailable(modelData.id)
+                            reason: shell.pageReason(modelData.id)
+                            onClicked: shell.currentPageId = modelData.id
+                        }
+                    }
+
+                    Item {
+                        Layout.fillHeight: true
+                    }
+
+                    // Divider before footer navigation
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 4
+                        Layout.bottomMargin: 4
+                        implicitHeight: 1
+                        color: theme.groupBorder
+                    }
+
+                    // Footer navigation entries (Settings, Information, Help)
+                    Repeater {
+                        model: shell.pages.filter(p => p.footer)
+
+                        delegate: NavItem {
+                            required property var modelData
+
+                            text: modelData.name
+                            iconName: modelData.icon
+                            current: shell.currentPageId === modelData.id
+                            available: shell.pageAvailable(modelData.id)
+                            reason: shell.pageReason(modelData.id)
+                            onClicked: shell.currentPageId = modelData.id
+                        }
+                    }
+
+                    NavItem {
+                        text: "Quit"
+                        iconName: "exit"
+                        onClicked: appState.quit()
+                    }
+                }
+
+                // Right hairline separator
+                Rectangle {
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    anchors.right: parent.right
+                    width: 1
+                    color: theme.groupBorder
+                }
+            }
+
+            // Right Content Area
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 0
+
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+
+                    // Persistent daemon-connected workspace (recreated cleanly on reconnect)
+                    Loader {
+                        id: workspaceLoader
+
+                        anchors.fill: parent
+                        active: appState.connected
+                        visible: appState.connected && !shell.isStandalone
+                        sourceComponent: connectedWorkspaceComponent
+                    }
+
+                    // Standalone pages (Settings & Help — available even without daemon)
+                    Loader {
+                        id: standaloneLoader
+
+                        anchors.fill: parent
+                        active: shell.isStandalone
+                        visible: shell.isStandalone
+                        source: shell.currentPageId === "settings" ? "qrc:/ui/PreferencesPage.qml"
+                              : shell.currentPageId === "help" ? "qrc:/ui/HelpPage.qml" : ""
+                    }
+
+                    // Disconnected card for daemon pages
+                    Item {
+                        anchors.fill: parent
+                        visible: !shell.pageShown
+
+                        UnavailableCard {
+                            icon: "qrc:/ui/icons/plug.svg"
+                            iconColor: theme.danger
+                            title: "Not connected to the daemon"
+                            text: "The page " + shell.current.name + " needs LenovoLegion-Daemon. Check that the service runs "
+                                + "(systemctl status lenovo-legion-daemon.service) and that your user is in the group legion."
+
+                            ThemedButton {
+                                primary: true
+                                text: "Reconnect"
+                                onClicked: appState.reconnect()
+                            }
+
+                            ThemedButton {
+                                text: "Open Help"
+                                onClicked: shell.currentPageId = "help"
                             }
                         }
                     }
 
-                    ThemedToolTip {
-                        visible: brand.hovered
-                        delay: 600
-                        text: "About Lenovo Legion Linux Toolkit"
+                    // Floating notifications overlay (errors & hardware events)
+                    Notifications {
+                        id: hardwareNotifications
+
+                        z: 100
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        anchors.rightMargin: 20
+                        anchors.bottomMargin: 64
+                        width: 420
+                        height: parent.height / 2
                     }
                 }
 
-                Repeater {
-                    model: shell.pages.filter(page => !page.right)
-
-                    delegate: NavButton {
-                        required property var modelData
-
-                        text: modelData.name
-                        iconName: modelData.icon
-                        current: shell.current.name === modelData.name
-                        available: shell.pageAvailable(modelData.name)
-                        reason: shell.pageReason(modelData.name)
-                        onClicked: shell.currentPage = shell.pages.findIndex(page => page.name === modelData.name)
-                    }
-                }
-
+                // Power Assistant strip (always accessible while connected)
                 Item {
                     Layout.fillWidth: true
-                }
+                    Layout.leftMargin: 16
+                    Layout.rightMargin: 16
+                    Layout.bottomMargin: 8
+                    implicitHeight: advisorBanner.implicitHeight
+                    visible: appState.connected && advisor.enabled
 
-                Repeater {
-                    model: shell.pages.filter(page => page.right)
+                    AdvisorBanner {
+                        id: advisorBanner
 
-                    delegate: NavButton {
-                        required property var modelData
-
-                        text: modelData.name
-                        iconName: modelData.icon
-                        current: shell.current.name === modelData.name
-                        available: shell.pageAvailable(modelData.name)
-                        reason: shell.pageReason(modelData.name)
-                        onClicked: shell.currentPage = shell.pages.findIndex(page => page.name === modelData.name)
-                    }
-                }
-
-                // Separator and Exit
-                Rectangle {
-                    Layout.leftMargin: 4
-                    Layout.rightMargin: 4
-                    implicitWidth: 1
-                    implicitHeight: 26
-                    color: theme.groupBorder
-                }
-
-                NavButton {
-                    id: exitButton
-
-                    text: "Exit"
-                    iconName: "exit"
-                    onClicked: appState.quit()
-                }
-            }
-        }
-
-        // Current page
-        Item {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-
-            Loader {
-                id: pageLoader
-
-                anchors.fill: parent
-                source: shell.pageShown ? shell.pageUrl(shell.current) : ""
-            }
-
-            // Information about the hardware (camera shutter, onDaemonNotification) over every page
-            Notifications {
-                id: hardwareNotifications
-
-                z: 100
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                anchors.rightMargin: 24
-                anchors.bottomMargin: 80
-                width: 420
-                height: parent.height / 2
-            }
-
-            // Page which needs the daemon without the connection
-            Item {
-                anchors.fill: parent
-                visible: !shell.pageShown
-
-                UnavailableCard {
-                    icon: "qrc:/ui/icons/plug.svg"
-                    iconColor: "#e5534b"
-                    title: "Not connected to the daemon"
-                    text: "The page " + shell.current.name + " needs LenovoLegion-Daemon. Check that the service runs "
-                        + "(systemctl status lenovo-legion-daemon.service) and that your user is in the group legion."
-
-                    ThemedButton {
-                        text: "Reconnect"
-                        onClicked: appState.reconnect()
-                    }
-
-                    ThemedButton {
-                        text: "Open Help"
-                        onClicked: shell.currentPage = shell.pages.findIndex(page => page.name === "Help")
+                        anchors.fill: parent
                     }
                 }
             }
         }
 
-        // Status bar: daemon, power profile, battery, version
+        // Compact Status Bar
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 34
-            color: theme.groupBackground
+            implicitHeight: 32
+            color: theme.sidebar
 
             Rectangle {
                 anchors.left: parent.left
@@ -416,42 +548,40 @@ Control {
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 12
-                anchors.rightMargin: 12
-                spacing: 16
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                spacing: 14
 
-                // Connection to the daemon
                 Row {
                     Layout.alignment: Qt.AlignVCenter
-                    spacing: 8
+                    spacing: 7
 
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 10
-                        height: 10
-                        radius: 5
-                        color: appState.connected ? "#3fb950" : "#e5534b"
+                        width: 8
+                        height: 8
+                        radius: 4
+                        color: appState.connected ? theme.success : theme.danger
                     }
 
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
                         text: appState.connected ? "Daemon connected" : "Daemon disconnected"
-                        color: theme.text
+                        font.pixelSize: theme.fontPixelSize - 1
+                        color: theme.subtext
                     }
 
                     Label {
-                        id: reconnectLink
-
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !appState.connected
                         text: "Reconnect"
                         font.bold: true
+                        font.pixelSize: theme.fontPixelSize - 1
                         font.underline: reconnectHover.hovered
-                        color: theme.accentHover
+                        color: theme.accent
 
                         HoverHandler {
                             id: reconnectHover
-
                             cursorShape: Qt.PointingHandCursor
                         }
 
@@ -461,27 +591,25 @@ Control {
                     }
                 }
 
-                // Another release of the daemon or of a kernel module: the system was not restarted after an update
                 Row {
                     Layout.alignment: Qt.AlignVCenter
                     visible: versionCheck.mismatch
-                    spacing: 6
+                    spacing: 5
 
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "⚠"
-                        color: "#ffb347"
+                        color: theme.warning
                     }
 
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Restart needed"
                         font.bold: true
-                        color: "#ffb347"
+                        font.pixelSize: theme.fontPixelSize - 1
+                        color: theme.warning
 
-                        HoverHandler {
-                            id: versionHover
-                        }
+                        HoverHandler { id: versionHover }
 
                         ThemedToolTip {
                             visible: versionHover.hovered
@@ -491,17 +619,15 @@ Control {
                     }
                 }
 
-                // Power profile (Lenovo Legion driver)
                 Row {
                     id: profileState
 
                     Layout.alignment: Qt.AlignVCenter
                     visible: appState.connected && powerProfile.available && active !== null
-                    spacing: 8
+                    spacing: 7
 
                     DataSource {
                         id: powerProfile
-
                         dataType: "POWER_PROFILE"
                     }
 
@@ -509,37 +635,36 @@ Control {
                     readonly property var active: {
                         if (profile === null)
                             return null
-
                         for (const choice of profile.choices)
                             if (profile.value === choice.value)
                                 return choice
-
                         return null
                     }
 
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 1
-                        height: 16
+                        height: 14
                         color: theme.groupBorder
                     }
 
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 10
-                        height: 10
-                        radius: 3
+                        width: 8
+                        height: 8
+                        radius: 4
                         color: profileState.active !== null && profileState.active.color !== undefined ? profileState.active.color : theme.accent
                     }
 
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "Power profile: " + (profileState.active !== null ? profileState.active.text : "")
+                        text: profileState.active !== null ? profileState.active.text : ""
+                        font.bold: true
+                        font.pixelSize: theme.fontPixelSize - 1
                         color: theme.text
                     }
                 }
 
-                // The active saved profile (the daemon clears it after a manual change which does not match it)
                 Row {
                     id: activeProfile
 
@@ -547,18 +672,17 @@ Control {
 
                     Layout.alignment: Qt.AlignVCenter
                     visible: appState.connected && name.length > 0
-                    spacing: 8
+                    spacing: 7
 
                     DataSource {
                         id: profiles
-
                         dataType: "PROFILES"
                     }
 
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 1
-                        height: 16
+                        height: 14
                         color: theme.groupBorder
                     }
 
@@ -566,23 +690,20 @@ Control {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Profile: <b>" + activeProfile.name.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</b>"
                         textFormat: Text.StyledText
-                        color: theme.text
+                        font.pixelSize: theme.fontPixelSize - 1
+                        color: theme.subtext
 
-                        HoverHandler {
-                            id: activeProfileHover
-                        }
+                        HoverHandler { id: activeProfileHover }
 
                         ThemedToolTip {
                             visible: activeProfileHover.hovered
-                            delay: 500
-                            text: "Active profile\nThe saved profile loaded last; all its settings are still set. A manual change which does not match it (or Fn+Q to another power mode) clears it."
+                            delay: 450
+                            text: "Active profile\nThe saved profile loaded last; all its settings are still active."
                         }
                     }
                 }
 
-                Item {
-                    Layout.fillWidth: true
-                }
+                Item { Layout.fillWidth: true }
 
                 BatteryIndicator {
                     Layout.alignment: Qt.AlignVCenter
@@ -592,7 +713,108 @@ Control {
                 Label {
                     Layout.alignment: Qt.AlignVCenter
                     text: "v" + appState.version
+                    font.pixelSize: theme.fontPixelSize - 1
                     color: theme.disabledText
+                }
+            }
+        }
+    }
+
+    // Connected workspace component (hosts Dashboard, Power & Thermal, CPU Tuning, GPU & Device, Profiles, Keyboard, Info)
+    Component {
+        id: connectedWorkspaceComponent
+
+        Item {
+            id: workspace
+
+            readonly property bool isNotificationHost: true
+
+            function notify(title, message) {
+                hardwareNotifications.notify(title, message, "error")
+            }
+
+            property bool visitedProfiles: false
+            property bool visitedKeyboard: false
+            property bool visitedInfo:     false
+
+            readonly property var indexMap: ({
+                "dashboard":   0,
+                "power":       1,
+                "cpu":         2,
+                "device":      3,
+                "profiles":    4,
+                "keyboard":    5,
+                "information": 6
+            })
+
+            readonly property int activeIndex: indexMap[shell.currentPageId] !== undefined ? indexMap[shell.currentPageId] : 0
+
+            onActiveIndexChanged: {
+                if (activeIndex === 4) visitedProfiles = true
+                if (activeIndex === 5) visitedKeyboard = true
+                if (activeIndex === 6) visitedInfo     = true
+            }
+
+            StackLayout {
+                anchors.fill: parent
+                currentIndex: workspace.activeIndex
+
+                // 0: Dashboard (LLT style)
+                HomePage {
+                    onNavigateRequested: (sectionId, tabIndex) => shell.navigateTo(sectionId, tabIndex)
+                }
+
+                // 1: Power & Thermal (Custom Mode Limits + Offsets + Fan Curve)
+                SubTabPage {
+                    sectionTitle: "Power & Thermal"
+                    sectionSubtitle: "Custom mode CPU/GPU power limits, range offsets and fan curve"
+                    tabIndex: shell.powerTabIndex
+                    onTabActivated: idx => shell.powerTabIndex = idx
+
+                    PowerPage    { title: ""; transparent: true; readonly property string tabText: "Power Limits"; readonly property string tabIcon: "limits"; readonly property string advisorId: "power" }
+                    FanCurvePage { title: ""; transparent: true; readonly property string tabText: "Fan Curve";    readonly property string tabIcon: "fan";    readonly property string advisorId: "fan-curve" }
+                }
+
+                // 2: CPU Tuning (Cores/Governor/EPP + Frequency + P-State/Voltage)
+                SubTabPage {
+                    sectionTitle: "CPU Tuning"
+                    sectionSubtitle: "Per-core & per-CCD governor, EPP, frequency caps and P-State controls"
+                    tabIndex: shell.cpuTabIndex
+                    onTabActivated: idx => shell.cpuTabIndex = idx
+
+                    CpuControlPage   { title: ""; transparent: true; readonly property string tabText: "Cores, Governor & EPP"; readonly property string tabIcon: "cpu" }
+                    CpuFrequencyPage { title: ""; transparent: true; readonly property string tabText: "Frequency Limits";      readonly property string tabIcon: "frequency" }
+                    CpuPowerPage     { title: ""; transparent: true; readonly property string tabText: "P-State & Voltage";     readonly property string tabIcon: "power"; readonly property string advisorId: "cpu-power" }
+                }
+
+                // 3: GPU & Device
+                SubTabPage {
+                    sectionTitle: "GPU & Device"
+                    sectionSubtitle: "Graphics mode, NVIDIA clocks, hardware toggles and PCIe power saving"
+                    tabIndex: shell.deviceTabIndex
+                    onTabActivated: idx => shell.deviceTabIndex = idx
+
+                    GpuPage    { title: ""; transparent: true; readonly property string tabText: "GPU";    readonly property string tabIcon: "gpu";    readonly property string advisorId: "gpu" }
+                    DevicePage { title: ""; transparent: true; readonly property string tabText: "Device"; readonly property string tabIcon: "device"; readonly property string advisorId: "device" }
+                    SystemPage { title: ""; transparent: true; readonly property string tabText: "System"; readonly property string tabIcon: "plug";   readonly property string advisorId: "system" }
+                }
+
+                // 4: Profiles
+                Loader {
+                    active: workspace.visitedProfiles || workspace.activeIndex === 4
+                    source: "qrc:/ui/ProfilesPage.qml"
+                }
+
+                // 5: Keyboard RGB
+                Loader {
+                    active: workspace.visitedKeyboard || workspace.activeIndex === 5
+                    source: shell.keyboardUrl
+                }
+
+                // 6: System Information
+                Loader {
+                    active: workspace.visitedInfo || workspace.activeIndex === 6
+                    source: "qrc:/ui/InformationPage.qml"
                 }
             }
         }

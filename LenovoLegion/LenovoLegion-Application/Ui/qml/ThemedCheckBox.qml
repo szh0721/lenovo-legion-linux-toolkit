@@ -1,36 +1,36 @@
 // SPDX-License-Identifier: GPL-2.0
-// Check box of the theme (QCheckBox, QCheckBox::indicator, :hover, :checked of the stylesheet)
+// Fluent CheckBox
 import QtQuick
 import QtQuick.Controls
 
 CheckBox {
     id: control
 
-    // Text color, e.g. changed value not applied yet
     property color textColor: enabled ? theme.text : theme.disabledText
 
+    hoverEnabled: true
+
     indicator: Rectangle {
-        implicitWidth: 20
-        implicitHeight: 20
+        implicitWidth: 18
+        implicitHeight: 18
 
         x: control.leftPadding
         y: control.topPadding + (control.availableHeight - height) / 2
 
-        radius: theme.styled ? 6 : 2
+        radius: 4
         color: !control.enabled ? theme.inputDisabledBackground
-             : control.checked ? theme.accent : theme.base
-        border.width: theme.styled ? 2 : 1
+             : control.checked ? (control.hovered ? theme.accentHover : theme.accent)
+             : (control.hovered ? theme.cardHover : theme.base)
+        border.width: control.checked && control.enabled ? 0 : 1
         border.color: !control.enabled ? theme.inputDisabledBorder
-                    : control.checked ? (control.hovered ? theme.accentPressed : theme.accentHover)
-                    : control.hovered ? theme.accentHover
-                    : (theme.styled ? theme.accent : theme.groupBorder)
+                    : control.hovered ? theme.accent : theme.groupBorder
 
         Text {
             anchors.centerIn: parent
             visible: control.checkState !== Qt.Unchecked
             text: control.checkState === Qt.PartiallyChecked ? "–" : "✓"
             font.bold: true
-            font.pixelSize: 14
+            font.pixelSize: 12
             color: control.enabled ? theme.accentText : theme.disabledText
         }
     }

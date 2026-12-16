@@ -142,7 +142,7 @@ ApplicationSettings& ApplicationSettings::loadDaemonDebugLogging(bool& value)
 
 ApplicationSettings& ApplicationSettings::loadStylesheetTheme(ThemeType& value)
 {
-    value = static_cast<ThemeType>(m_settings.value("StylesheetTheme", static_cast<int>(ThemeType::NoTheme)).toInt());
+    value = static_cast<ThemeType>(m_settings.value("StylesheetTheme", static_cast<int>(ThemeType::FluentDarkTheme)).toInt());
     return *this;
 }
 
@@ -203,7 +203,7 @@ void ApplicationSettings::resetToDefaults()
         .saveAppTraceLogging(false)
         .saveSaveSettingsOnDaemonExit(true)
         .saveDaemonDebugLogging(false)
-        .saveStylesheetTheme(ThemeType::NoTheme);
+        .saveStylesheetTheme(ThemeType::FluentDarkTheme);
 }
 
 }

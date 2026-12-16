@@ -127,14 +127,16 @@ SettingsPage {
     }
 
     readonly property var themes: [
-        { value: 0, name: "No Theme", hint: "Colors of the system",
-          window: system.window, group: system.base, text: system.windowText, accent: system.highlight, accentText: system.highlightedText },
-        { value: 1, name: "White", hint: "Bright with blue accents",
-          window: "#ffffff", group: "#fafafa", text: "#2d2d30", accent: "#007acc", accentText: "#ffffff" },
-        { value: 2, name: "Gray", hint: "Classic gray with green accents",
-          window: "#808080", group: "#787878", text: "#e0e0e0", accent: "#3c6844", accentText: "#e0e0e0" },
-        { value: 3, name: "Dark", hint: "Dark with orange accents",
-          window: "#2d2d30", group: "#3a3a3d", text: "#e0e0e0", accent: "#ff8800", accentText: "#ffffff" }
+        { value: 4, name: "Fluent Dark", hint: "Modern dark with sky-blue accents (LLT style)",
+          window: "#18181b", group: "#202025", text: "#f4f4f6", accent: "#4cc2ff", accentText: "#0b1218" },
+        { value: 3, name: "Legion Dark", hint: "Deep dark with warm amber accents",
+          window: "#1b1b1e", group: "#232327", text: "#f0f0f2", accent: "#ff8c1a", accentText: "#140d04" },
+        { value: 1, name: "Fluent Light", hint: "Clean light with blue accents",
+          window: "#f3f4f6", group: "#ffffff", text: "#18181b", accent: "#0067c0", accentText: "#ffffff" },
+        { value: 2, name: "Slate", hint: "Soft slate gray with emerald accents",
+          window: "#2c2f33", group: "#33373d", text: "#eceff4", accent: "#4ea86d", accentText: "#0b160f" },
+        { value: 0, name: "System", hint: "Follow desktop system palette",
+          window: system.window, group: system.base, text: system.windowText, accent: system.highlight, accentText: system.highlightedText }
     ]
 
     // Row with a choice: title, description and a combo box of [{text, value}] on the right
@@ -362,7 +364,7 @@ SettingsPage {
 
         GridLayout {
             Layout.fillWidth: true
-            columns: Math.max(1, Math.min(4, Math.floor((width + columnSpacing) / (180 + columnSpacing))))
+            columns: Math.max(1, Math.min(5, Math.floor((width + columnSpacing) / (180 + columnSpacing))))
             columnSpacing: 12
             rowSpacing: 12
 

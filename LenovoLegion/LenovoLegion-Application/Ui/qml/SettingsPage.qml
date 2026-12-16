@@ -95,9 +95,9 @@ ScrollView {
         height: changesRow.implicitHeight + 16
 
         radius: theme.radius
-        color: theme.groupBackground
-        border.width: theme.styled ? 2 : 1
-        border.color: theme.accent
+        color: theme.popupBackground
+        border.width: 1
+        border.color: Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.7)
 
         RowLayout {
             id: changesRow
@@ -127,6 +127,7 @@ ScrollView {
             }
 
             ThemedButton {
+                primary: true
                 text: "Apply"
                 onClicked: sources.apply()
             }

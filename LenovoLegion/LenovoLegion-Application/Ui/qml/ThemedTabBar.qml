@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0
-// Tab bar of the theme (QTabBar of the stylesheet), tabs are ThemedTabButton
+// Fluent segmented / pivot sub-tab bar
 import QtQuick
 import QtQuick.Controls
 
@@ -7,6 +7,12 @@ TabBar {
     id: control
 
     spacing: 4
+    padding: 4
 
-    background: Item {}
+    background: Rectangle {
+        radius: theme.radius
+        color: theme.groupBackground
+        border.width: 1
+        border.color: theme.groupBorder
+    }
 }

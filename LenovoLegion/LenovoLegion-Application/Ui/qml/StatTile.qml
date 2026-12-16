@@ -18,27 +18,30 @@ Rectangle {
     property string tooltip
     property bool   active: true            // false: no live value (e.g. the GPU is suspended), shown dimmed
 
-    readonly property var levelColors: ({ "normal": theme.accent, "warning": "#ffb347", "critical": "#ff5c5c" })
+    readonly property var levelColors: ({ "normal": theme.accent, "warning": theme.warning, "critical": theme.danger })
 
-    implicitWidth: 150
-    implicitHeight: column.implicitHeight + 16
+    implicitWidth: 148
+    implicitHeight: column.implicitHeight + 20
     radius: theme.radius
-    color: theme.base
+    color: theme.chartBackground
     border.width: 1
-    border.color: theme.groupBorder
+    border.color: tile.level === "critical" ? Qt.rgba(theme.danger.r, theme.danger.g, theme.danger.b, 0.55)
+                : tile.level === "warning" ? Qt.rgba(theme.warning.r, theme.warning.g, theme.warning.b, 0.45)
+                : theme.groupBorder
     opacity: active ? 1 : 0.55
 
     ColumnLayout {
         id: column
 
         anchors.fill: parent
-        anchors.margins: 8
-        spacing: 2
+        anchors.margins: 10
+        spacing: 3
 
         Label {
             Layout.fillWidth: true
             text: tile.label
-            color: theme.disabledText
+            color: theme.subtext
+            font.pixelSize: theme.fontPixelSize - 1
             elide: Text.ElideRight
         }
 
@@ -59,7 +62,7 @@ Rectangle {
                 Layout.alignment: Qt.AlignBaseline
                 Layout.fillWidth: true
                 text: tile.unit
-                color: theme.disabledText
+                color: theme.subtext
                 elide: Text.ElideRight
             }
         }
@@ -67,7 +70,7 @@ Rectangle {
         Label {
             Layout.fillWidth: true
             text: tile.detail
-            color: theme.disabledText
+            color: theme.subtext
             font.pixelSize: theme.fontPixelSize - 1
             elide: Text.ElideRight
             // The place is kept: tiles of one row have the same height

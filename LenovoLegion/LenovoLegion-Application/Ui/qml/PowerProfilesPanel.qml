@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0
-// Power profiles always visible next to the tabs (stretched to the bottom), the data of PowerProfileControl in
-// verticalLayout_PowerProfiles of ToolBarHomeWidget: the active profile, a card per profile with its color,
-// Custom - Toggle Fn+Q at the bottom, written immediately
+// LLT-style Power Mode selector card with subtle mode-colored accents and Custom Mode shortcut
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -10,13 +8,10 @@ import LenovoLegion.Ui 1.0
 Section {
     id: panel
 
-    title: "Power Profiles"
-    titleIcon: "qrc:/images/icons/LenovoLegionIco.png"   // controlled by the Lenovo Legion kernel driver
+    signal configureCustomRequested()
 
-    // Cards in the middle of the stretched panel
-    stretchContent: true
-
-    // Outside of a SettingsPage: font of the theme
+    title: "Power Mode"
+    titleIcon: "qrc:/images/icons/LenovoLegionIco.png"
     font.pixelSize: theme.fontPixelSize
 
     source: DataSource {
@@ -26,12 +21,10 @@ Section {
         autoApply: true
     }
 
-    // Without the Lenovo driver (no data) grayed with the reason
     enabled: power.available
 
     Label {
         Layout.fillWidth: true
-
         visible: !power.available
         text: power.moduleError.length > 0 ? power.moduleError : "Requires the Lenovo Legion kernel driver"
         color: theme.modified
@@ -40,209 +33,196 @@ Section {
         horizontalAlignment: Text.AlignHCenter
     }
 
-    // Profile shown (thermal mode, value_from) and the allowed profiles with their colors ((legion.ui.value_color))
-    readonly property FieldModel profile:  (power.field("current_value", power.revision))
-    readonly property var        choices:  profile !== null ? profile.choices : []
-    readonly property var        active:   {
+    readonly property FieldModel profile:    (power.field("current_value", power.revision))
+    readonly property var        choices:    profile !== null ? profile.choices : []
+    readonly property var        acRequired: power.repeatedValues("ac_required_profiles", power.revision)
+    readonly property var        active: {
         for (const choice of choices)
             if (profile.value === choice.value)
                 return choice
-
         return null
     }
 
-    // On the battery the profiles which need the power adapter (Performance, Custom, Extreme) are grayed, the daemon
-    // does not set them
-    readonly property var        acRequired: power.repeatedValues("ac_required_profiles", power.revision)
-
     function profileColor(choice) {
-        return choice !== null && choice.color !== undefined ? choice.color : theme.accent
-    }
-
-    // Active profile in a large font with its color mark
-    // (Item over the whole width: a layout without a stretched child would keep its width and stay on the left)
-    Item {
-        Layout.fillWidth: true
-        Layout.topMargin: 4
-        implicitHeight: activeColumn.implicitHeight
-        visible: power.available && panel.active !== null
-
-        ColumnLayout {
-            id: activeColumn
-
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 2
-
-            Label {
-                Layout.alignment: Qt.AlignHCenter
-                text: "Active profile"
-                color: panel.enabled ? theme.text : theme.disabledText
-                opacity: 0.7
-            }
-
-            Row {
-                Layout.alignment: Qt.AlignHCenter
-                spacing: 8
-
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 12
-                    height: 12
-                    radius: 6
-                    color: panel.profileColor(panel.active)
-                    border.width: 1
-                    border.color: theme.groupBorder
-                }
-
-                Label {
-                    text: panel.active !== null ? panel.active.text : ""
-                    font.bold: true
-                    font.pixelSize: theme.fontPixelSize + 5
-                    color: panel.enabled ? theme.text : theme.disabledText
-                }
-            }
+        if (choice === null)
+            return theme.accent
+        switch (choice.value) {
+        case 1:   return "#4cc2ff"   // Quiet
+        case 2:   return "#94a3b8"   // Balanced
+        case 3:   return "#ef4444"   // Performance
+        case 224: return "#f59e0b"   // Extreme
+        case 255: return "#a855f7"   // Custom
+        default:  return choice.color !== undefined ? choice.color : theme.accent
         }
     }
 
-    // Cards in the middle of the stretched panel
-    Item { Layout.fillHeight: true }
-
-    // One card per profile over the whole width: color bar of the profile, the active one in the accent of the theme,
-    // a click anywhere on the card switches the profile (written immediately)
-    Repeater {
-        model: panel.choices
-
-        delegate: AbstractButton {
-            id: card
-
-            required property var modelData
-
-            readonly property bool selected: panel.active !== null && panel.active.value === modelData.value
-            readonly property bool needsAc: panel.acRequired.indexOf(modelData.value) >= 0
-
-            Layout.fillWidth: true
-            implicitHeight: 40
-            hoverEnabled: true
-            enabled: panel.profile !== null && !panel.profile.readonly && !needsAc
-
-            // A disabled item gets no hover: the tool tip of a grayed card by a handler
-            HoverHandler {
-                id: cardHover
-            }
-
-            ThemedToolTip {
-                visible: card.needsAc && cardHover.hovered
-                delay: 500
-                text: "Needs the power adapter"
-            }
-
-            onClicked: if (!selected) panel.profile.value = modelData.value
-
-            background: Rectangle {
-                radius: theme.radius
-                color: !card.enabled ? theme.disabledBackground
-                     : card.selected ? theme.accent
-                     : card.hovered ? theme.itemHoverBackground : theme.base
-                gradient: card.enabled && card.selected && theme.styled ? selectedGradient : null
-                border.width: theme.styled ? 2 : 1
-                border.color: !card.enabled ? theme.disabledBackground
-                            : card.selected || card.hovered ? theme.accentHover : theme.groupBorder
-
-                Gradient {
-                    id: selectedGradient
-
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: theme.accent }
-                    GradientStop { position: 1.0; color: theme.accentHover }
-                }
-
-                // Color of the profile (PowerProfileControl.ui)
-                Rectangle {
-                    x: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 6
-                    height: parent.height - 14
-                    radius: 3
-                    color: panel.profileColor(card.modelData)
-                    opacity: card.enabled ? 1.0 : 0.4
-                    border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.5)
-                }
-            }
-
-            contentItem: Item {
-                Label {
-                    x: 20
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: card.modelData.text
-                    font.bold: card.selected
-                    color: !card.enabled ? theme.disabledText
-                         : card.selected ? theme.accentText
-                         : card.hovered ? theme.itemHoverText : theme.text
-                }
-
-                Label {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 10
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: card.selected
-                    text: "✓"
-                    font.bold: true
-                    color: card.enabled ? theme.accentText : theme.disabledText
-                }
-            }
-        }
-    }
-
-    // Grayed profiles: unplugged power adapter, in the style of a not available group (Section): icon in a circle,
-    // title and the reason
+    // Active mode summary banner
     RowLayout {
         Layout.fillWidth: true
-        Layout.topMargin: 4
-
-        visible: power.available && panel.acRequired.length > 0
-        spacing: 12
+        visible: power.available && panel.active !== null
+        spacing: 10
 
         Rectangle {
-            Layout.alignment: Qt.AlignTop
-            implicitWidth: 32
-            implicitHeight: 32
-            radius: 16
-            color: "transparent"
-            border.width: 1.5
-            border.color: theme.disabledText
-
-            TintedIcon {
-                anchors.centerIn: parent
-                width: 16
-                height: 16
-                source: "qrc:/ui/icons/plug-off.svg"
-                color: theme.disabledText
-            }
+            implicitWidth: 10
+            implicitHeight: 10
+            radius: 5
+            color: panel.profileColor(panel.active)
         }
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 2
+            spacing: 0
 
             Label {
-                Layout.fillWidth: true
-                text: "On battery"
+                text: "Active mode"
+                font.pixelSize: theme.fontPixelSize - 2
+                color: theme.subtext
+            }
+
+            Label {
+                text: panel.active !== null ? panel.active.text : ""
                 font.bold: true
+                font.pixelSize: theme.fontPixelSize + 3
                 color: theme.text
+            }
+        }
+
+        ThemedButton {
+            visible: panel.active !== null && panel.active.value === 255
+            text: "Custom Settings →"
+            onClicked: panel.configureCustomRequested()
+        }
+    }
+
+    // Mode selection tiles (2-column grid matching LLT feel)
+    GridLayout {
+        Layout.fillWidth: true
+        Layout.topMargin: 4
+        visible: power.available
+        columns: 2
+        columnSpacing: 8
+        rowSpacing: 8
+
+        Repeater {
+            model: panel.choices
+
+            delegate: AbstractButton {
+                id: card
+
+                required property var modelData
+
+                readonly property bool  selected:  panel.active !== null && panel.active.value === modelData.value
+                readonly property bool  needsAc:   panel.acRequired.indexOf(modelData.value) >= 0
+                readonly property color modeColor: panel.profileColor(modelData)
+
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                implicitHeight: 42
+                hoverEnabled: true
+                enabled: panel.profile !== null && !panel.profile.readonly && !needsAc
+
+                HoverHandler { id: cardHover }
+
+                ThemedToolTip {
+                    visible: card.needsAc && cardHover.hovered
+                    delay: 400
+                    text: "Needs the AC power adapter"
+                }
+
+                onClicked: if (!selected) panel.profile.value = modelData.value
+
+                background: Rectangle {
+                    radius: theme.inputRadius
+                    color: !card.enabled ? theme.inputDisabledBackground
+                         : card.selected ? Qt.rgba(card.modeColor.r, card.modeColor.g, card.modeColor.b, theme.dark ? 0.22 : 0.14)
+                         : card.hovered ? theme.cardHover : theme.base
+                    border.width: card.selected ? 1.5 : 1
+                    border.color: !card.enabled ? theme.inputDisabledBorder
+                                : card.selected ? card.modeColor
+                                : card.hovered ? Qt.rgba(card.modeColor.r, card.modeColor.g, card.modeColor.b, 0.55) : theme.groupBorder
+                }
+
+                contentItem: RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    spacing: 9
+
+                    Rectangle {
+                        Layout.alignment: Qt.AlignVCenter
+                        implicitWidth: 9
+                        implicitHeight: 9
+                        radius: 4.5
+                        color: card.modeColor
+                        opacity: card.enabled ? 1.0 : 0.35
+                    }
+
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        text: card.modelData.text
+                        font.bold: card.selected
+                        color: !card.enabled ? theme.disabledText : theme.text
+                        elide: Text.ElideRight
+                    }
+
+                    Label {
+                        Layout.alignment: Qt.AlignVCenter
+                        visible: card.selected
+                        text: "✓"
+                        font.bold: true
+                        color: card.modeColor
+                    }
+                }
+            }
+        }
+    }
+
+    // On-battery notice
+    Rectangle {
+        Layout.fillWidth: true
+        visible: power.available && panel.acRequired.length > 0
+        implicitHeight: batteryNotice.implicitHeight + 14
+        radius: theme.inputRadius
+        color: Qt.rgba(theme.warning.r, theme.warning.g, theme.warning.b, 0.10)
+        border.width: 1
+        border.color: Qt.rgba(theme.warning.r, theme.warning.g, theme.warning.b, 0.35)
+
+        RowLayout {
+            id: batteryNotice
+            anchors.fill: parent
+            anchors.margins: 8
+            spacing: 8
+
+            TintedIcon {
+                Layout.preferredWidth: 15
+                Layout.preferredHeight: 15
+                source: "qrc:/ui/icons/plug-off.svg"
+                color: theme.warning
             }
 
             Label {
                 Layout.fillWidth: true
-                text: "Grayed profiles need the power adapter"
-                color: theme.disabledText
+                text: "On battery — dimmed modes require the AC adapter."
+                font.pixelSize: theme.fontPixelSize - 1
+                color: theme.subtext
                 wrapMode: Text.Wrap
             }
         }
     }
 
-    Item { Layout.fillHeight: true }
+    Rectangle {
+        Layout.fillWidth: true
+        Layout.topMargin: 2
+        implicitHeight: 1
+        visible: power.available && power.value("custom_fnq_enabled.supported", power.revision) === true
+        color: theme.groupBorder
+        opacity: 0.7
+    }
 
-    // At the bottom, the label right of the switch (checkBox_customFnQ of PowerProfileControl)
-    Field { source: power; path: "custom_fnq_enabled.current_value"; labelAfter: true }
+    Field {
+        source: power
+        path: "custom_fnq_enabled.current_value"
+        labelAfter: true
+    }
 }

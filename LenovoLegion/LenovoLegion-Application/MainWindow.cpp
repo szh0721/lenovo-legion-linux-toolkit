@@ -66,7 +66,7 @@ MainWindow::MainWindow(DataProviderManager &dataProviderManager, QWidget *parent
     /*
      * Theme of the application, follows the theme selected in Settings
      */
-    ApplicationSettings::ThemeType themeType = ApplicationSettings::ThemeType::NoTheme;
+    ApplicationSettings::ThemeType themeType = ApplicationSettings::ThemeType::FluentDarkTheme;
     ApplicationSettings::instance()->loadStylesheetTheme(themeType);
     auto* theme = new Theme(themeType,m_view);
     connect(ApplicationSettings::instance(),&ApplicationSettings::themeChanged,theme,&Theme::setTheme);

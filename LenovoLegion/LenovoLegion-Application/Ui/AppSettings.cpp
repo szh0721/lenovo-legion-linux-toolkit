@@ -63,7 +63,7 @@ bool AppSettings::traceLogging() const
 
 int AppSettings::theme() const
 {
-    ApplicationSettings::ThemeType value = ApplicationSettings::ThemeType::NoTheme;
+    ApplicationSettings::ThemeType value = ApplicationSettings::ThemeType::FluentDarkTheme;
     ApplicationSettings::instance()->loadStylesheetTheme(value);
     return static_cast<int>(value);
 }
@@ -194,7 +194,7 @@ void AppSettings::setTraceLogging(bool value)
 
 void AppSettings::setTheme(int value)
 {
-    if(value < static_cast<int>(ApplicationSettings::ThemeType::NoTheme) || value > static_cast<int>(ApplicationSettings::ThemeType::DarkTheme))
+    if(value < static_cast<int>(ApplicationSettings::ThemeType::NoTheme) || value > static_cast<int>(ApplicationSettings::ThemeType::FluentDarkTheme))
     {
         LOG_W(QString("Invalid theme ").append(QString::number(value)).append(", ignored"));
         return;

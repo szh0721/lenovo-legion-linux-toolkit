@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0
-// Background of a list of the theme (QListWidget of the stylesheet), place it under a ListView
+// Fluent list container background
 import QtQuick
 
 Rectangle {
     radius: theme.radius
     color: theme.listBackground
-    border.width: 2
+    border.width: 1
     border.color: theme.groupBorder
 }
