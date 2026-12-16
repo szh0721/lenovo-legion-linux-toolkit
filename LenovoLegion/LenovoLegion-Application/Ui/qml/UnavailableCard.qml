@@ -9,7 +9,7 @@ Rectangle {
     id: card
 
     property url    icon: "qrc:/ui/icons/plug.svg"
-    property string title: "Not available"
+    property string title: qsTr("Not available")
     property string text: ""
     // Color of the icon and its circle: an error (red) or a neutral state (the disabled text of the theme)
     property color  iconColor: theme.disabledText

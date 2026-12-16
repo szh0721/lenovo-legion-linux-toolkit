@@ -40,11 +40,11 @@ SettingsPage {
     // Settings groups of the daemon modules (Profile.contents, the settings group of the module) -> labels of the
     // contents, in the order of the pages
     readonly property var contentLabels: [
-        ["PowerProfileData", "Power profile"], ["CPUPowerData", "CPU power"], ["GPUPowerData", "GPU power"], ["FanCurveData", "Fan curve"],
-        ["FanOptionData", "Fan"], ["CPUsControlData", "CPU threads"], ["CPUSMTData", "SMT"], ["CPUFrequencyData", "CPU frequency"],
-        ["CPUPStateData", "P-State"], ["CPUAmdPStateData", "AMD P-State"], ["CPUUncoreData", "Uncore"], ["CPUTccData", "TCC offset"],
-        ["IntelMSRData", "CPU voltage"], ["NvidiaNvmlData", "NVIDIA GPU"], ["IGPUFrequencyData", "iGPU"], ["PCIeASPMData", "PCIe ASPM"],
-        ["OtherData", "Device"], ["RGB4ZoneData", "Keyboard"], ["PowerStatisticsData", "Statistics"], ["HWMonData", "HW monitor"]
+        ["PowerProfileData", qsTr("Power profile")], ["CPUPowerData", qsTr("CPU power")], ["GPUPowerData", qsTr("GPU power")], ["FanCurveData", qsTr("Fan curve")],
+        ["FanOptionData", qsTr("Fan")], ["CPUsControlData", qsTr("CPU threads")], ["CPUSMTData", qsTr("SMT")], ["CPUFrequencyData", qsTr("CPU frequency")],
+        ["CPUPStateData", qsTr("P-State")], ["CPUAmdPStateData", qsTr("AMD P-State")], ["CPUUncoreData", qsTr("Uncore")], ["CPUTccData", qsTr("TCC offset")],
+        ["IntelMSRData", qsTr("CPU voltage")], ["NvidiaNvmlData", qsTr("NVIDIA GPU")], ["IGPUFrequencyData", qsTr("iGPU")], ["PCIeASPMData", qsTr("PCIe ASPM")],
+        ["OtherData", qsTr("Device")], ["RGB4ZoneData", qsTr("Keyboard")], ["PowerStatisticsData", qsTr("Statistics")], ["HWMonData", qsTr("HW monitor")]
     ]
 
     // Chips of a saved profile: the label of the group and the saved values in the tool tip (title, "Label: value" lines)
@@ -540,7 +540,7 @@ SettingsPage {
 
     // New profile from the current configuration (or overwrite / new description of an existing one) in one row
     Section {
-        title: "Save Current Configuration"
+        title: qsTr("Save Current Configuration")
         source: profiles
 
         RowLayout {
@@ -548,7 +548,7 @@ SettingsPage {
             spacing: 8
 
             Label {
-                text: "Name"
+                text: qsTr("Name")
             }
 
             ThemedTextField {
@@ -557,7 +557,7 @@ SettingsPage {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.maximumWidth: 260
-                placeholderText: "e.g. Gaming, Silent, Battery"
+                placeholderText: qsTr("e.g. Gaming, Silent, Battery")
                 maximumLength: 64
                 onAccepted: if (page.enteredName.length > 0) page.save()
 
@@ -571,7 +571,7 @@ SettingsPage {
 
             Label {
                 Layout.leftMargin: 8
-                text: "Description"
+                text: qsTr("Description")
             }
 
             ThemedTextField {
@@ -580,7 +580,7 @@ SettingsPage {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 2
                 Layout.maximumWidth: 480
-                placeholderText: "Optional"
+                placeholderText: qsTr("Optional")
                 maximumLength: 200
                 onAccepted: if (page.enteredName.length > 0) page.save()
             }
@@ -592,7 +592,7 @@ SettingsPage {
             }
 
             ThemedButton {
-                text: "Clear"
+                text: qsTr("Clear")
                 visible: nameField.text.length > 0 || descriptionField.text.length > 0
                 onClicked: {
                     nameField.text = ""
@@ -604,7 +604,7 @@ SettingsPage {
                 id: saveButton
 
                 primary: enabled
-                text: page.nameExists ? "Overwrite" : "Save"
+                text: page.nameExists ? qsTr("Overwrite") : qsTr("Save")
                 enabled: page.enteredName.length > 0 && profiles.available
                 onClicked: page.save()
 
@@ -628,7 +628,7 @@ SettingsPage {
 
     // Automatic switching: a saved profile for the charger, the battery and the low battery, applied by the daemon
     Section {
-        title: "Automatic Switching"
+        title: qsTr("Automatic Switching")
         source: automation
         visible: automation.available
 
@@ -637,7 +637,7 @@ SettingsPage {
 
             Label {
                 Layout.fillWidth: true
-                text: "Load a saved profile when the power source changes. The daemon does it also without this application and when the notebook starts; a profile you load yourself stays until the next change."
+                text: qsTr("Load a saved profile when the power source changes. The daemon does it also without this application and when the notebook starts; a profile you load yourself stays until the next change.")
                 color: theme.disabledText
                 wrapMode: Text.Wrap
             }
@@ -658,16 +658,16 @@ SettingsPage {
             columnSpacing: 12
             rowSpacing: 6
 
-            Label { text: "⚡ On the charger" }
-            RuleCombo { rule: "on_ac"; emptyText: "— nothing —"; source: automation; names: page.list.map(profile => profile.name) }
+            Label { text: qsTr("⚡ On the charger") }
+            RuleCombo { rule: "on_ac"; emptyText: qsTr("— nothing —"); source: automation; names: page.list.map(profile => profile.name) }
             IncompatibleMark { Layout.fillWidth: true; items: page.incompatibleOf(String(automation.value("on_ac", automation.revision) ?? "")); tip: page.incompatibleTip(items) }
 
-            Label { text: "🔋 On the battery" }
-            RuleCombo { rule: "on_battery"; emptyText: "— nothing —"; source: automation; names: page.batteryNames; allNames: page.list.map(profile => profile.name) }
+            Label { text: qsTr("🔋 On the battery") }
+            RuleCombo { rule: "on_battery"; emptyText: qsTr("— nothing —"); source: automation; names: page.batteryNames; allNames: page.list.map(profile => profile.name) }
             IncompatibleMark { Layout.fillWidth: true; items: page.incompatibleOf(String(automation.value("on_battery", automation.revision) ?? "")); tip: page.incompatibleTip(items) }
 
             RowLayout {
-                Label { text: "🪫 Battery at or below" }
+                Label { text: qsTr("🪫 Battery at or below") }
 
                 ThemedSpinBox {
                     from: 5
@@ -697,7 +697,7 @@ SettingsPage {
             enabled: page.automationOn
 
             Label {
-                text: "Applications"
+                text: qsTr("Applications")
                 font.bold: true
             }
 
@@ -918,12 +918,12 @@ SettingsPage {
     // Built-in presets as cards (applied at once, not editable)
     Section {
         Layout.alignment: Qt.AlignTop
-        title: "Presets"
+        title: qsTr("Presets")
         source: profiles
 
         Label {
             Layout.fillWidth: true
-            text: "Typical settings of the power mode, the CPU and the GPU. Only what the hardware supports is set; power limits, the fan curve and the voltage offsets stay as they are. Save the result as your own profile to tune it."
+            text: qsTr("Typical settings of the power mode, the CPU and the GPU. Only what the hardware supports is set; power limits, the fan curve and the voltage offsets stay as they are. Save the result as your own profile to tune it.")
             color: theme.disabledText
             wrapMode: Text.Wrap
         }
@@ -952,7 +952,7 @@ SettingsPage {
     // Saved profiles as cards
     Section {
         Layout.alignment: Qt.AlignTop
-        title: "Saved Profiles (" + page.list.length + ")"
+        title: qsTr("Saved Profiles (%1)").arg(page.list.length)
         source: profiles
 
         // No profiles yet
@@ -965,7 +965,7 @@ SettingsPage {
 
             Label {
                 Layout.alignment: Qt.AlignHCenter
-                text: "No saved profiles"
+                text: qsTr("No saved profiles")
                 font.bold: true
                 font.pixelSize: theme.fontPixelSize + 2
                 color: theme.text
@@ -973,7 +973,7 @@ SettingsPage {
 
             Label {
                 Layout.alignment: Qt.AlignHCenter
-                text: "Set the hardware as you like it and save it above."
+                text: qsTr("Set the hardware as you like it and save it above.")
                 color: theme.disabledText
             }
         }

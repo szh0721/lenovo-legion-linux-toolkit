@@ -29,7 +29,7 @@ DetailWindow {
     readonly property int  chartWidth: 200
     readonly property int  infoWidth:  380
 
-    title: "CPU Details"
+    title: qsTr("CPU Details")
     width: 1280
     height: 1000
     minimumWidth: 900
@@ -150,7 +150,7 @@ DetailWindow {
 
     // Live values
     Section {
-        title: "Now"
+        title: qsTr("Now")
 
         RowLayout {
             Layout.fillWidth: true
@@ -158,7 +158,7 @@ DetailWindow {
 
             StatTile {
                 Layout.fillWidth: true
-                label: "Average"
+                label: qsTr("Average")
                 value: window.averageAll
                 unit: "MHz"
                 detail: window.threads.length + " threads"
@@ -190,7 +190,7 @@ DetailWindow {
 
             StatTile {
                 Layout.fillWidth: true
-                label: "Fastest"
+                label: qsTr("Fastest")
                 value: window.fastest >= 0 ? window.current[window.fastest] : 0
                 unit: "MHz"
                 detail: window.fastest >= 0 ? window.kindName(window.fastest) + " " + window.fastest : ""
@@ -200,7 +200,7 @@ DetailWindow {
 
             StatTile {
                 Layout.fillWidth: true
-                label: "Slowest"
+                label: qsTr("Slowest")
                 value: window.slowest >= 0 ? window.current[window.slowest] : 0
                 unit: "MHz"
                 detail: window.slowest >= 0 ? window.kindName(window.slowest) + " " + window.slowest : ""
@@ -210,7 +210,7 @@ DetailWindow {
 
             StatTile {
                 Layout.fillWidth: true
-                label: "Power"
+                label: qsTr("Power")
                 value: Math.round(window.cpuPower)
                 unit: "W"
                 detail: "package (RAPL)"
@@ -221,7 +221,7 @@ DetailWindow {
             StatTile {
                 Layout.fillWidth: true
                 visible: !isNaN(window.temperature)
-                label: "Temperature"
+                label: qsTr("Temperature")
                 value: Math.round(window.temperature)
                 unit: "°C"
                 detail: "Legion sensor"
@@ -344,7 +344,7 @@ DetailWindow {
             InfoSection {
                 Layout.fillWidth: true
 
-                title: "Processor"
+                title: qsTr("Processor")
                 source: window.infoSource
                 onCopyRequested: (label, value) => window.copy(value)
 
@@ -368,7 +368,7 @@ DetailWindow {
             InfoSection {
                 Layout.fillWidth: true
 
-                title: "Cache"
+                title: qsTr("Cache")
                 source: window.infoSource
                 emptyText: "No cache information"
                 onCopyRequested: (label, value) => window.copy(value)

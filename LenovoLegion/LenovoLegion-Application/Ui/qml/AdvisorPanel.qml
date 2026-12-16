@@ -13,7 +13,7 @@ Popup {
     property var  fixDialog: null      // FixDialog of the host (outside of the panel, which closes)
     property real maximumHeight: 400
 
-    readonly property var severityNames: ["Note", "Warning", "Conflict"]
+    readonly property var severityNames: [qsTr("Note"), qsTr("Warning"), qsTr("Conflict")]
 
     // Effective values of the settings and the values measured by the daemon (a metric with a reset part)
     readonly property var settingMetrics:  advisor.metrics.filter(metric => metric.resetPart.length === 0)
@@ -70,7 +70,7 @@ Popup {
                         spacing: 8
 
                         Label {
-                            text: "Good for"
+                            text: qsTr("Good for")
                             font.bold: true
                             color: theme.text
                         }
@@ -95,7 +95,7 @@ Popup {
 
                         Label {
                             visible: advisor.assessment.changed === true
-                            text: "After Apply"
+                            text: qsTr("After Apply")
                             font.pixelSize: theme.fontPixelSize - 2
                             color: theme.modified
                             padding: 2
@@ -139,7 +139,7 @@ Popup {
             // "old → new", what limits the value and more about it
             Label {
                 visible: panel.settingMetrics.length > 0
-                text: "Effective settings"
+                text: qsTr("Effective settings")
                 font.bold: true
                 color: theme.text
             }
@@ -171,7 +171,7 @@ Popup {
 
                 Label {
                     Layout.fillWidth: true
-                    text: "Measured"
+                    text: qsTr("Measured")
                     font.bold: true
                     color: theme.text
 
@@ -187,7 +187,7 @@ Popup {
                 }
 
                 ThemedButton {
-                    text: "Reset All Measured"
+                    text: qsTr("Reset All Measured")
                     onClicked: advisor.resetStatistics("all")
 
                     ThemedToolTip {
@@ -216,7 +216,7 @@ Popup {
 
             Label {
                 Layout.topMargin: 4
-                text: "Findings"
+                text: qsTr("Findings")
                 font.bold: true
                 color: theme.text
             }
@@ -224,7 +224,7 @@ Popup {
             Label {
                 Layout.fillWidth: true
                 visible: findings.count === 0
-                text: "No problems found in the settings."
+                text: qsTr("No problems found in the settings.")
                 color: theme.disabledText
                 padding: 6
             }
@@ -300,7 +300,7 @@ Popup {
                             // The finding depends on changes not applied yet
                             Label {
                                 visible: card.pendingChange || card.resolved
-                                text: card.resolved ? "Fixed by your changes" : "After Apply"
+                                text: card.resolved ? qsTr("Fixed by your changes") : qsTr("After Apply")
                                 font.pixelSize: theme.fontPixelSize - 2
                                 color: card.resolved ? "#3fb950" : theme.modified
                                 padding: 2
@@ -326,7 +326,7 @@ Popup {
                         Label {
                             Layout.fillWidth: true
                             visible: !card.resolved && card.recommendation.length > 0
-                            text: "Recommendation: " + card.recommendation
+                            text: qsTr("Recommendation: ") + card.recommendation
                             color: theme.disabledText
                             wrapMode: Text.Wrap
                         }
@@ -343,7 +343,7 @@ Popup {
 
                             ThemedButton {
                                 visible: card.hasFix && panel.fixDialog !== null
-                                text: "Help Me"
+                                text: qsTr("Help Me")
                                 onClicked: {
                                     panel.close()
                                     panel.fixDialog.show(card.findingId, card.title, card.fixText)
@@ -352,13 +352,13 @@ Popup {
                                 ThemedToolTip {
                                     visible: parent.hovered
                                     delay: 500
-                                    text: "Shows what would be changed, nothing is changed without your confirmation"
+                                    text: qsTr("Shows what would be changed, nothing is changed without your confirmation")
                                 }
                             }
 
                             ThemedButton {
                                 visible: card.target.length > 0
-                                text: "Show"
+                                text: qsTr("Show")
                                 onClicked: {
                                     advisor.navigate(card.target)
                                     panel.close()
@@ -366,13 +366,13 @@ Popup {
                             }
 
                             ThemedButton {
-                                text: "Ignore"
+                                text: qsTr("Ignore")
                                 onClicked: advisor.ignore(card.findingId)
 
                                 ThemedToolTip {
                                     visible: parent.hovered
                                     delay: 500
-                                    text: "Do not show this finding any more (Settings: Power assistant)"
+                                    text: qsTr("Do not show this finding any more (Settings: Power assistant)")
                                 }
                             }
                         }

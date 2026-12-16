@@ -126,27 +126,27 @@ SettingsPage {
                                                                                     : text(machine, "product_name")
 
     readonly property var systemRows: [
-        { label: "Manufacturer", value: vendorName(text(machine, "sys_vendor")) },
-        { label: "Model", value: text(machine, "product_version") },
-        { label: "Machine type", value: text(machine, "product_name") },
-        { label: "Product family", value: text(machine, "product_family") },
-        { label: "SKU", value: text(machine, "product_sku") }
+        { label: qsTr("Manufacturer"), value: vendorName(text(machine, "sys_vendor")) },
+        { label: qsTr("Model"), value: text(machine, "product_version") },
+        { label: qsTr("Machine type"), value: text(machine, "product_name") },
+        { label: qsTr("Product family"), value: text(machine, "product_family") },
+        { label: qsTr("SKU"), value: text(machine, "product_sku") }
     ]
 
     readonly property var biosRows: [
-        { label: "Vendor", value: vendorName(text(machine, "bios_vendor")) },
-        { label: "Version", value: text(machine, "bios_version") },
-        { label: "Release", value: text(machine, "bios_release") },
-        { label: "Date", value: biosDate(text(machine, "bios_date")), hint: text(machine, "bios_date") }
+        { label: qsTr("Vendor"), value: vendorName(text(machine, "bios_vendor")) },
+        { label: qsTr("Version"), value: text(machine, "bios_version") },
+        { label: qsTr("Release"), value: text(machine, "bios_release") },
+        { label: qsTr("Date"), value: biosDate(text(machine, "bios_date")), hint: text(machine, "bios_date") }
     ]
 
     readonly property var boardRows: [
-        { label: "Board", value: text(machine, "board_name") },
-        { label: "Board vendor", value: vendorName(text(machine, "board_vendor")) },
-        { label: "Board version", value: text(machine, "board_version") },
-        { label: "Chassis type", value: chassisName(text(machine, "chassis_type")), hint: "SMBIOS chassis type " + text(machine, "chassis_type") },
-        { label: "Chassis vendor", value: vendorName(text(machine, "chassis_vendor")) },
-        { label: "Chassis version", value: text(machine, "chassis_version") }
+        { label: qsTr("Board"), value: text(machine, "board_name") },
+        { label: qsTr("Board vendor"), value: vendorName(text(machine, "board_vendor")) },
+        { label: qsTr("Board version"), value: text(machine, "board_version") },
+        { label: qsTr("Chassis type"), value: chassisName(text(machine, "chassis_type")), hint: "SMBIOS chassis type " + text(machine, "chassis_type") },
+        { label: qsTr("Chassis vendor"), value: vendorName(text(machine, "chassis_vendor")) },
+        { label: qsTr("Chassis version"), value: text(machine, "chassis_version") }
     ]
 
     readonly property int performanceCpus: cpuCount("active_cpus_core")
@@ -165,14 +165,14 @@ SettingsPage {
     }
 
     readonly property var processorRows: [
-        { label: "Model", value: cpuName(text(cpu, "cpu_model")), hint: text(cpu, "cpu_model") },
-        { label: "Generation", value: text(cpu, "cpu_generation") },
-        { label: "Architecture", value: text(cpu, "architecture") },
-        { label: "Logical CPUs", value: activeCpus <= 0 ? ""
+        { label: qsTr("Model"), value: cpuName(text(cpu, "cpu_model")), hint: text(cpu, "cpu_model") },
+        { label: qsTr("Generation"), value: text(cpu, "cpu_generation") },
+        { label: qsTr("Architecture"), value: text(cpu, "architecture") },
+        { label: qsTr("Logical CPUs"), value: activeCpus <= 0 ? ""
                 : activeCpus + (performanceCpus > 0 && efficientCpus > 0 ? " (" + performanceCpus + " performance, " + efficientCpus + " efficient)" : "") },
-        { label: "Family / model", value: number(cpu, "family") > 0 ? number(cpu, "family") + " / " + number(cpu, "model")
+        { label: qsTr("Family / model"), value: number(cpu, "family") > 0 ? number(cpu, "family") + " / " + number(cpu, "model")
                                                                      + " (0x" + number(cpu, "model").toString(16).toUpperCase() + ")" : "" },
-        { label: "Cache", value: caches.map(cache => cache.name + " " + cache.size).join(", "), reportOnly: true }
+        { label: qsTr("Cache"), value: caches.map(cache => cache.name + " " + cache.size).join(", "), reportOnly: true }
     ]
 
     readonly property bool gpuSuspended: gpu.available && gpu.value("gpu_suspended", gpu.revision) === true
@@ -184,16 +184,16 @@ SettingsPage {
         const generationMax = number(gpu, pcie + "generation_max"), widthMax = number(gpu, pcie + "width_max")
 
         return [
-            { label: "Name", value: gpuName(text(gpu, "name")), hint: text(gpu, "name") },
-            { label: "Video memory", value: bytes(number(gpu, "hardware_monitor.memory_use.total")) },
-            { label: "Default power limit", value: watts(number(gpu, power + "default_value")) },
-            { label: "Power limit range", value: number(gpu, power + "max_value") > 0
+            { label: qsTr("Name"), value: gpuName(text(gpu, "name")), hint: text(gpu, "name") },
+            { label: qsTr("Video memory"), value: bytes(number(gpu, "hardware_monitor.memory_use.total")) },
+            { label: qsTr("Default power limit"), value: watts(number(gpu, power + "default_value")) },
+            { label: qsTr("Power limit range"), value: number(gpu, power + "max_value") > 0
                     ? watts(number(gpu, power + "min_value")) + " – " + watts(number(gpu, power + "max_value")) : "" },
-            { label: "Enforced power limit", value: watts(number(gpu, power + "enforced_value")) },
-            { label: "PCIe link", value: generation > 0 ? "Gen " + generation + " ×" + width
+            { label: qsTr("Enforced power limit"), value: watts(number(gpu, power + "enforced_value")) },
+            { label: qsTr("PCIe link"), value: generation > 0 ? "Gen " + generation + " ×" + width
                     + (generationMax !== generation || widthMax !== width ? " (max Gen " + generationMax + " ×" + widthMax + ")" : "") : "" },
-            { label: "Max GPU clock", value: number(gpu, "hardware_monitor.gpu_clock.max_value") > 0 ? number(gpu, "hardware_monitor.gpu_clock.max_value") + " MHz" : "" },
-            { label: "Max memory clock", value: number(gpu, "hardware_monitor.memory_clock.max_value") > 0 ? number(gpu, "hardware_monitor.memory_clock.max_value") + " MHz" : "" }
+            { label: qsTr("Max GPU clock"), value: number(gpu, "hardware_monitor.gpu_clock.max_value") > 0 ? number(gpu, "hardware_monitor.gpu_clock.max_value") + " MHz" : "" },
+            { label: qsTr("Max memory clock"), value: number(gpu, "hardware_monitor.memory_clock.max_value") > 0 ? number(gpu, "hardware_monitor.memory_clock.max_value") + " MHz" : "" }
         ]
     }
 
@@ -368,14 +368,14 @@ SettingsPage {
                 id: copyAll
 
                 Layout.alignment: Qt.AlignTop
-                text: "Copy All"
+                text: qsTr("Copy All")
                 enabled: page.modelName.length > 0 || page.text(cpu, "cpu_model").length > 0
-                onClicked: page.copy(page.report(), "All information copied to the clipboard")
+                onClicked: page.copy(page.report(), qsTr("All information copied to the clipboard"))
 
                 ThemedToolTip {
                     visible: copyAll.hovered
                     delay: 500
-                    text: "Copy all information as text (e.g. for a bug report)"
+                    text: qsTr("Copy all information as text (e.g. for a bug report)")
                 }
             }
         }
@@ -384,10 +384,10 @@ SettingsPage {
     InfoSection {
         Layout.fillWidth: true
         Layout.alignment: Qt.AlignTop
-        title: "Processor"
+        title: qsTr("Processor")
         source: cpu
         rows: page.processorRows
-        emptyText: "Processor information is not available"
+        emptyText: qsTr("Processor information is not available")
         onCopyRequested: (label, value) => page.copy(value, label + " copied to the clipboard")
 
         // Caches as chips
@@ -448,10 +448,10 @@ SettingsPage {
     InfoSection {
         Layout.fillWidth: true
         Layout.alignment: Qt.AlignTop
-        title: "Graphics"
+        title: qsTr("Graphics")
         source: gpu
         rows: page.graphicsRows
-        emptyText: "NVIDIA GPU information is not available"
+        emptyText: qsTr("NVIDIA GPU information is not available")
         onCopyRequested: (label, value) => page.copy(value, label + " copied to the clipboard")
 
         // Runtime suspended GPU: NVML is not asked (the GPU would wake up), the values are from the last query
@@ -459,7 +459,7 @@ SettingsPage {
             Layout.fillWidth: true
             Layout.leftMargin: 6
             visible: page.gpuSuspended
-            text: "The GPU is sleeping (runtime suspend), the values are from the last query."
+            text: qsTr("The GPU is sleeping (runtime suspend), the values are from the last query.")
             color: theme.disabledText
             font.italic: true
             wrapMode: Text.Wrap
@@ -469,30 +469,30 @@ SettingsPage {
     InfoSection {
         Layout.fillWidth: true
         Layout.alignment: Qt.AlignTop
-        title: "System"
+        title: qsTr("System")
         source: machine
         rows: page.systemRows
-        emptyText: "System information is not available"
+        emptyText: qsTr("System information is not available")
         onCopyRequested: (label, value) => page.copy(value, label + " copied to the clipboard")
     }
 
     InfoSection {
         Layout.fillWidth: true
         Layout.alignment: Qt.AlignTop
-        title: "BIOS"
+        title: qsTr("BIOS")
         source: machine
         rows: page.biosRows
-        emptyText: "BIOS information is not available"
+        emptyText: qsTr("BIOS information is not available")
         onCopyRequested: (label, value) => page.copy(value, label + " copied to the clipboard")
     }
 
     InfoSection {
         Layout.fillWidth: true
         Layout.alignment: Qt.AlignTop
-        title: "Board & Chassis"
+        title: qsTr("Board & Chassis")
         source: machine
         rows: page.boardRows
-        emptyText: "Board information is not available"
+        emptyText: qsTr("Board information is not available")
         onCopyRequested: (label, value) => page.copy(value, label + " copied to the clipboard")
     }
 

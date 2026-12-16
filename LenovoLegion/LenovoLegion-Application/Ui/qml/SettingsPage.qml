@@ -116,19 +116,19 @@ ScrollView {
 
             Label {
                 Layout.fillWidth: true
-                text: page.changeCount === 1 ? "1 change not applied" : page.changeCount + " changes not applied"
+                text: page.changeCount === 1 ? qsTr("1 change not applied") : qsTr("%1 changes not applied").arg(page.changeCount)
                 color: theme.modified
                 font.bold: true
             }
 
             ThemedButton {
-                text: "Cancel"
+                text: qsTr("Cancel")
                 onClicked: sources.cancel()
             }
 
             ThemedButton {
                 primary: true
-                text: "Apply"
+                text: qsTr("Apply")
                 onClicked: sources.apply()
             }
         }

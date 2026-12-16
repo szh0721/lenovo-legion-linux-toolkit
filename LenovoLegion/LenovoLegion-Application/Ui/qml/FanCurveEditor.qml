@@ -157,7 +157,7 @@ ColumnLayout {
         ThemedButton {
             Layout.fillWidth: true
 
-            text: "Maximum"
+            text: qsTr("Maximum")
             checkable: true
             autoExclusive: true
             checked: editor.fullSpeed
@@ -168,7 +168,7 @@ ColumnLayout {
         ThemedButton {
             Layout.fillWidth: true
 
-            text: "Custom"
+            text: qsTr("Custom")
             checkable: true
             autoExclusive: true
             checked: !editor.fullSpeed
@@ -181,7 +181,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
 
-        title: "Fan curve"
+        title: qsTr("Fan curve")
         applyBar: true
         source: curve
         stretchContent: true

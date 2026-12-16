@@ -7,12 +7,12 @@ import QtQuick.Layouts
 import LenovoLegion.Ui 1.0
 
 SettingsPage {
-    title: "GPU"
+    title: qsTr("GPU")
 
     // Presets the same as OffsetsControl::GPU_CLOCK_PRESETS
     Section {
-        title: "GPU Clock"
-        presetLabel: "Preset offsets configuration"
+        title: qsTr("GPU Clock")
+        presetLabel: qsTr("Preset offsets configuration")
         applyBar: true
         source: DataSource {
             id: clock
@@ -24,17 +24,17 @@ SettingsPage {
         Field { source: clock; path: "memory_offset.value" }
 
         presets: [
-            { text: "None",         apply: false, values: {} },
-            { text: "Conservative", apply: false, values: { "gpu_offset.value": 100, "memory_offset.value": 200 } },
-            { text: "Moderate",     apply: false, values: { "gpu_offset.value": 150, "memory_offset.value": 300 } },
-            { text: "Aggressive",   apply: false, values: { "gpu_offset.value": 200, "memory_offset.value": 500 } },
-            { text: "Reset",        apply: false, values: { "gpu_offset.value": 0,   "memory_offset.value": 0 } }
+            { text: qsTr("None"),         apply: false, values: {} },
+            { text: qsTr("Conservative"), apply: false, values: { "gpu_offset.value": 100, "memory_offset.value": 200 } },
+            { text: qsTr("Moderate"),     apply: false, values: { "gpu_offset.value": 150, "memory_offset.value": 300 } },
+            { text: qsTr("Aggressive"),   apply: false, values: { "gpu_offset.value": 200, "memory_offset.value": 500 } },
+            { text: qsTr("Reset"),        apply: false, values: { "gpu_offset.value": 0,   "memory_offset.value": 0 } }
         ]
     }
 
     // Frequency of the integrated GPU (Intel i915 / xe, AMD amdgpu), hidden without it
     AutoSection {
-        title: "Integrated GPU Frequency"
+        title: qsTr("Integrated GPU Frequency")
         dataType: "IGPU_FREQUENCY"
         applyBar: true
         hideWhenAbsent: true
@@ -44,7 +44,7 @@ SettingsPage {
     Section {
         id: powerManagement
 
-        title: "Power Management"
+        title: qsTr("Power Management")
         hideWhenAbsent: true
         source: DataSource {
             id: runtimePM
@@ -65,8 +65,7 @@ SettingsPage {
             visible: powerManagement.disabled
             wrapMode: Text.Wrap
             color: theme.modified
-            text: "⚠ The discrete GPU is never powered down: it uses power also when no application needs it. "
-                + "The NVIDIA driver normally enables the power management itself; enable it above unless you debug the GPU."
+            text: qsTr("⚠ The discrete GPU is never powered down: it uses power also when no application needs it. The NVIDIA driver normally enables the power management itself; enable it above unless you debug the GPU.")
         }
     }
 }

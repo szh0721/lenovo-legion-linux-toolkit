@@ -85,8 +85,8 @@ Popup {
 
         Label {
             Layout.fillWidth: true
-            text: dialog.canFill ? "Apply Now sends the values at once. Fill In only fills them in on the page, you can change them and send them by Apply."
-                                 : "Apply Now sends the values at once."
+            text: dialog.canFill ? qsTr("Apply Now sends the values at once. Fill In only fills them in on the page, you can change them and send them by Apply.")
+                                 : qsTr("Apply Now sends the values at once.")
             font.pixelSize: theme.fontPixelSize - 1
             color: theme.disabledText
             wrapMode: Text.Wrap
@@ -101,13 +101,13 @@ Popup {
             }
 
             ThemedButton {
-                text: "Cancel"
+                text: qsTr("Cancel")
                 onClicked: dialog.close()
             }
 
             ThemedButton {
                 visible: dialog.canFill
-                text: "Fill In"
+                text: qsTr("Fill In")
                 onClicked: {
                     advisor.applyFix(dialog.findingId, false)
                     dialog.close()
@@ -115,7 +115,8 @@ Popup {
             }
 
             ThemedButton {
-                text: "Apply Now"
+                primary: true
+                text: qsTr("Apply Now")
                 onClicked: {
                     advisor.applyFix(dialog.findingId, true)
                     dialog.close()

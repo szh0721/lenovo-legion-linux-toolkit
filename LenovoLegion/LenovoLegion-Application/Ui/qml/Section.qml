@@ -12,7 +12,7 @@ GroupBox {
     property DataSource source
     property bool       applyBar: false
     property var        presets: []      // buttons of the ApplyBar, see ApplyBar.presets
-    property string     presetLabel: "Preset"
+    property string     presetLabel: qsTr("Preset")
     property bool       checkable: false // toggle in the header, e.g. opens a detail window
     property bool       checked: false
     property url        titleIcon        // icon before the title (Lenovo Legion)
@@ -85,7 +85,7 @@ GroupBox {
             return ""
 
         if (typeof appState !== "undefined" && appState !== null && !appState.connected)
-            return "Not connected to the daemon"
+            return qsTr("Not connected to the daemon")
 
         if (source.moduleError.length > 0)
             return source.moduleError
@@ -97,9 +97,9 @@ GroupBox {
             return reason
 
         if (source.platform === "lenovo")
-            return "Requires the Lenovo Legion kernel driver (lenovo_legion)"
+            return qsTr("Requires the Lenovo Legion kernel driver (lenovo_legion)")
 
-        return reason.length > 0 ? reason : "The daemon provides no data for this group"
+        return reason.length > 0 ? reason : qsTr("The daemon provides no data for this group")
     }
 
     Component.onCompleted: {
@@ -269,7 +269,7 @@ GroupBox {
                 ThemedToolTip {
                     visible: resetArea.containsMouse
                     delay: 400
-                    text: section.atDefaults ? "All values are at defaults" : "Reset to defaults (applied by Apply)"
+                    text: section.atDefaults ? qsTr("All values are at defaults") : qsTr("Reset to defaults (applied by Apply)")
                 }
             }
         }
@@ -339,7 +339,7 @@ GroupBox {
 
                 Label {
                     Layout.fillWidth: true
-                    text: "Not available"
+                    text: qsTr("Not available")
                     font.bold: true
                     color: theme.text
                 }

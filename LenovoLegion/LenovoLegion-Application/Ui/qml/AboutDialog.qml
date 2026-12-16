@@ -53,7 +53,7 @@ Popup {
 
         Label {
             Layout.alignment: Qt.AlignHCenter
-            text: "Lenovo Legion Linux Toolkit"
+            text: qsTr("Lenovo Legion Linux Toolkit")
             font.bold: true
             font.pixelSize: theme.fontPixelSize + 9
             color: theme.text
@@ -73,7 +73,7 @@ Popup {
                 id: versionLabel
 
                 anchors.centerIn: parent
-                text: "Version " + appState.version
+                text: qsTr("Version %1").arg(appState.version)
                 font.bold: true
                 color: theme.text
             }
@@ -81,7 +81,7 @@ Popup {
 
         Label {
             Layout.fillWidth: true
-            text: "Unofficial control application for Lenovo Legion notebooks on Linux"
+            text: qsTr("Unofficial control application for Lenovo Legion notebooks on Linux")
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             color: theme.disabledText
@@ -91,7 +91,7 @@ Popup {
         Separator {}
 
         SectionTitle {
-            text: "What it does"
+            text: qsTr("What it does")
         }
 
         Flow {
@@ -99,9 +99,9 @@ Popup {
             spacing: 6
 
             Repeater {
-                model: ["Power profiles", "Power limits", "Fan curve", "CPU control", "CPU and GPU frequencies",
-                        "Undervolt", "NVIDIA GPU", "RGB keyboard", "Power assistant", "HW monitoring", "Battery",
-                        "Profiles"]
+                model: [qsTr("Power profiles"), qsTr("Power limits"), qsTr("Fan curve"), qsTr("CPU control"), qsTr("CPU and GPU frequencies"),
+                        qsTr("Undervolt"), qsTr("NVIDIA GPU"), qsTr("RGB keyboard"), qsTr("Power assistant"), qsTr("HW monitoring"), qsTr("Battery"),
+                        qsTr("Profiles")]
 
                 delegate: Label {
                     required property string modelData
@@ -127,7 +127,7 @@ Popup {
         Separator {}
 
         SectionTitle {
-            text: "Tested on"
+            text: qsTr("Tested on")
         }
 
         GridLayout {
@@ -190,7 +190,7 @@ Popup {
         Separator {}
 
         SectionTitle {
-            text: "Diagnostics"
+            text: qsTr("Diagnostics")
         }
 
         RowLayout {
@@ -198,21 +198,21 @@ Popup {
             spacing: 12
 
             ThemedButton {
-                text: diagnostics.running ? "Exporting…" : "Export Diagnostics…"
+                text: diagnostics.running ? qsTr("Exporting…") : qsTr("Export Diagnostics…")
                 enabled: !diagnostics.running
                 onClicked: diagnostics.exportArchive(firmwareTables.checked)
 
                 ThemedToolTip {
                     visible: parent.hovered
                     delay: 500
-                    text: "Export Diagnostics\nOne archive (.tar.gz) to attach to a bug report: the logs of the application and of the daemon, the settings and the profiles, the state of all settings, the data the kernel module read from the firmware, dmesg, the journal, the kernel modules, the PCI devices and the CPU frequencies.\n\nThe serial numbers, the UUID, the host name and the user name are replaced by ***."
+                    text: qsTr("Export Diagnostics\nOne archive (.tar.gz) to attach to a bug report: the logs of the application and of the daemon, the settings and the profiles, the state of all settings, the data the kernel module read from the firmware, dmesg, the journal, the kernel modules, the PCI devices and the CPU frequencies.\n\nThe serial numbers, the UUID, the host name and the user name are replaced by ***.")
                 }
             }
 
             ThemedCheckBox {
                 id: firmwareTables
 
-                text: "Include firmware tables (ACPI, WMI)"
+                text: qsTr("Include firmware tables (ACPI, WMI)")
                 enabled: !diagnostics.running
 
                 ThemedToolTip {
@@ -258,13 +258,12 @@ Popup {
         Separator {}
 
         SectionTitle {
-            text: "License"
+            text: qsTr("License")
         }
 
         Label {
             Layout.fillWidth: true
-            text: "© Jaroslav Bolek · GPL-2.0 · This program comes with absolutely no warranty.\n"
-                + "This project is not affiliated with Lenovo in any way."
+            text: qsTr("© Jaroslav Bolek · GPL-2.0 · This program comes with absolutely no warranty.\nThis project is not affiliated with Lenovo in any way.")
             wrapMode: Text.Wrap
             color: theme.disabledText
         }
@@ -280,7 +279,7 @@ Popup {
             }
 
             ThemedButton {
-                text: "Report a Bug"
+                text: qsTr("Report a Bug")
                 onClicked: Qt.openUrlExternally(dialog.projectUrl + "/issues")
             }
 
@@ -289,7 +288,7 @@ Popup {
             }
 
             ThemedButton {
-                text: "Close"
+                text: qsTr("Close")
                 onClicked: dialog.close()
             }
         }

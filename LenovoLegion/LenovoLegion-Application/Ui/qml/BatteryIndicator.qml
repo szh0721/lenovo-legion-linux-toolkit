@@ -62,14 +62,14 @@ Item {
     }
 
     // A low wattage power adapter is shown with the state (status bar and the tool tip)
-    readonly property string stateText: (acOnline && lowWattage ? "Low wattage adapter, " : "") + baseStateText
+    readonly property string stateText: (acOnline && lowWattage ? qsTr("Low wattage adapter, ") : "") + baseStateText
 
-    readonly property string baseStateText: !supported ? "No battery"
-        : iconState === "charging" ? (hours >= 0 ? "Charging, " + duration(hours) + " to full" : "Charging")
-        : iconState === "full" ? "Fully charged"
-        : iconState === "plugged" ? "Plugged in, not charging"
-        : iconState === "discharging" ? (critical ? "Battery low, " : "") + (hours >= 0 ? duration(hours) + " left" : "On battery")
-        : status.length > 0 ? status : "Unknown"
+    readonly property string baseStateText: !supported ? qsTr("No battery")
+        : iconState === "charging" ? (hours >= 0 ? qsTr("Charging, %1 to full").arg(duration(hours)) : qsTr("Charging"))
+        : iconState === "full" ? qsTr("Fully charged")
+        : iconState === "plugged" ? qsTr("Plugged in, not charging")
+        : iconState === "discharging" ? (critical ? qsTr("Battery low, ") : "") + (hours >= 0 ? qsTr("%1 left").arg(duration(hours)) : qsTr("On battery"))
+        : status.length > 0 ? status : qsTr("Unknown")
 
     // State of the icon: charging (bolt), full (check mark), plugged in without charging (plug, e.g. conservation
     // mode), discharging (level, low orange / critical red, blinking), unknown (question mark)
@@ -254,7 +254,7 @@ Item {
 
                 Label {
                     Layout.fillWidth: true
-                    text: "Battery"
+                    text: qsTr("Battery")
                     font.bold: true
                     font.pixelSize: theme.fontPixelSize + 2
                     color: theme.text
@@ -302,16 +302,16 @@ Item {
 
                 Repeater {
                     model: [
-                        { label: "Status",       value: indicator.status },
-                        { label: "Power source", value: indicator.acOnline ? (indicator.lowWattage ? "AC adapter (low wattage, the performance is limited)" : "AC adapter") : "Battery" },
-                        { label: "Energy",       value: indicator.energyFull > 0 ? indicator.energyNow.toFixed(1) + " Wh of " + indicator.energyFull.toFixed(1) + " Wh" : "" },
-                        { label: "Health",       value: indicator.health.length > 0 ? indicator.health + " (design " + indicator.energyDesign.toFixed(1) + " Wh)" : "" },
-                        { label: "Power",        value: indicator.power > 0 ? indicator.power.toFixed(1) + " W" + (indicator.charging ? " in" : indicator.discharging ? " out" : "") : "" },
-                        { label: "Voltage",      value: indicator.voltage > 0 ? indicator.voltage.toFixed(2) + " V" : "" },
-                        { label: "Cycles",       value: indicator.number("cycle_count") > 0 ? String(indicator.number("cycle_count")) : "" },
-                        { label: "Level",        value: String(indicator.value("capacity_level") ?? "") },
-                        { label: "Technology",   value: String(indicator.value("technology") ?? "") },
-                        { label: "Model",        value: [String(indicator.value("manufacturer") ?? "").trim(), String(indicator.value("model_name") ?? "").trim()].filter(part => part.length > 0).join(" ") }
+                        { label: qsTr("Status"),       value: indicator.status },
+                        { label: qsTr("Power source"), value: indicator.acOnline ? (indicator.lowWattage ? qsTr("AC adapter (low wattage, performance limited)") : qsTr("AC adapter")) : qsTr("Battery") },
+                        { label: qsTr("Energy"),       value: indicator.energyFull > 0 ? indicator.energyNow.toFixed(1) + " Wh / " + indicator.energyFull.toFixed(1) + " Wh" : "" },
+                        { label: qsTr("Health"),       value: indicator.health.length > 0 ? indicator.health + " (" + qsTr("design") + " " + indicator.energyDesign.toFixed(1) + " Wh)" : "" },
+                        { label: qsTr("Power"),        value: indicator.power > 0 ? indicator.power.toFixed(1) + " W" + (indicator.charging ? " " + qsTr("in") : indicator.discharging ? " " + qsTr("out") : "") : "" },
+                        { label: qsTr("Voltage"),      value: indicator.voltage > 0 ? indicator.voltage.toFixed(2) + " V" : "" },
+                        { label: qsTr("Cycles"),       value: indicator.number("cycle_count") > 0 ? String(indicator.number("cycle_count")) : "" },
+                        { label: qsTr("Level"),        value: String(indicator.value("capacity_level") ?? "") },
+                        { label: qsTr("Technology"),   value: String(indicator.value("technology") ?? "") },
+                        { label: qsTr("Model"),        value: [String(indicator.value("manufacturer") ?? "").trim(), String(indicator.value("model_name") ?? "").trim()].filter(part => part.length > 0).join(" ") }
                     ].filter(row => row.value.length > 0)
 
                     delegate: Item {

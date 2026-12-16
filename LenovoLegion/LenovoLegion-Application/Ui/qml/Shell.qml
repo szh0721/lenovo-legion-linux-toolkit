@@ -20,15 +20,15 @@ Control {
     }
 
     readonly property var pages: [
-        { id: "dashboard",   name: "Dashboard",       icon: "home",        daemon: true,  footer: false },
-        { id: "power",       name: "Power & Thermal", icon: "limits",      daemon: true,  footer: false },
-        { id: "cpu",         name: "CPU Tuning",      icon: "cpu",         daemon: true,  footer: false },
-        { id: "device",      name: "GPU & Device",    icon: "gpu",         daemon: true,  footer: false },
-        { id: "profiles",    name: "Profiles",        icon: "profiles",    daemon: true,  footer: false },
-        { id: "keyboard",    name: "Keyboard",        icon: "keyboard",    daemon: true,  footer: false },
-        { id: "settings",    name: "Settings",        icon: "settings",    daemon: false, footer: true  },
-        { id: "information", name: "Information",     icon: "information", daemon: true,  footer: true  },
-        { id: "help",        name: "Help",            icon: "help",        daemon: false, footer: true  }
+        { id: "dashboard",   name: qsTr("Dashboard"),       icon: "home",        daemon: true,  footer: false },
+        { id: "power",       name: qsTr("Power & Thermal"), icon: "limits",      daemon: true,  footer: false },
+        { id: "cpu",         name: qsTr("CPU Tuning"),      icon: "cpu",         daemon: true,  footer: false },
+        { id: "device",      name: qsTr("GPU & Device"),    icon: "gpu",         daemon: true,  footer: false },
+        { id: "profiles",    name: qsTr("Profiles"),        icon: "profiles",    daemon: true,  footer: false },
+        { id: "keyboard",    name: qsTr("Keyboard"),        icon: "keyboard",    daemon: true,  footer: false },
+        { id: "settings",    name: qsTr("Settings"),        icon: "settings",    daemon: false, footer: true  },
+        { id: "information", name: qsTr("Information"),     icon: "information", daemon: true,  footer: true  },
+        { id: "help",        name: qsTr("Help"),            icon: "help",        daemon: false, footer: true  }
     ]
 
     property string currentPageId: "dashboard"
@@ -75,13 +75,13 @@ Control {
 
         function onDaemonNotification(notification) {
             if (notification.action === "POWER_ADAPTER_LOW_WATTAGE") {
-                hardwareNotifications.notify("Power adapter", "Low wattage power adapter connected\nThe performance of the notebook is limited.",
+                hardwareNotifications.notify(qsTr("Power adapter"), qsTr("Low wattage power adapter connected\nThe performance of the notebook is limited."),
                                              "warning", "power-adapter")
                 return
             }
 
             if (notification.action === "PROFILE_LOADED_AUTOMATICALLY") {
-                hardwareNotifications.notify("Profiles", "Profile '" + notification.profile + "' loaded automatically\n" + shell.capitalized(notification.reason) + ".",
+                hardwareNotifications.notify(qsTr("Profiles"), qsTr("Profile '%1' loaded automatically\n%2.").arg(notification.profile).arg(shell.capitalized(notification.reason)),
                                              "info", "automation")
                 return
             }
@@ -90,9 +90,9 @@ Control {
                 return
 
             if (notification.special_key === "CAMERAON")
-                hardwareNotifications.notify("Camera", "Camera shutter is open", "info", "camera-shutter")
+                hardwareNotifications.notify(qsTr("Camera"), qsTr("Camera shutter is open"), "info", "camera-shutter")
             else if (notification.special_key === "CAMERAOFF")
-                hardwareNotifications.notify("Camera", "Camera shutter is closed", "info", "camera-shutter")
+                hardwareNotifications.notify(qsTr("Camera"), qsTr("Camera shutter is closed"), "info", "camera-shutter")
         }
     }
 
@@ -154,7 +154,7 @@ Control {
         if (keyboardState.moduleError.length > 0)
             return keyboardState.moduleError
 
-        return keyboardState.available ? "No supported RGB keyboard (per-key USB 048d:c1xx, c6xx, c9xx or 4-zone) was found" : keyboardState.lastError
+        return keyboardState.available ? qsTr("No supported RGB keyboard (per-key USB 048d:c1xx, c6xx, c9xx or 4-zone) was found") : keyboardState.lastError
     }
 
     // WinUI3 / LLT sidebar navigation item
@@ -357,7 +357,7 @@ Control {
                                 spacing: 0
 
                                 Label {
-                                    text: "Legion Toolkit"
+                                    text: qsTr("Legion Toolkit")
                                     font.bold: true
                                     font.pixelSize: theme.fontPixelSize + 2
                                     color: theme.text
@@ -366,7 +366,7 @@ Control {
                                 }
 
                                 Label {
-                                    text: "Linux Edition"
+                                    text: qsTr("Linux Edition")
                                     font.pixelSize: theme.fontPixelSize - 2
                                     color: theme.subtext
                                     elide: Text.ElideRight
@@ -378,7 +378,7 @@ Control {
                         ThemedToolTip {
                             visible: brand.hovered
                             delay: 500
-                            text: "About Lenovo Legion Linux Toolkit"
+                            text: qsTr("About Lenovo Legion Linux Toolkit")
                         }
                     }
 
@@ -428,7 +428,7 @@ Control {
                     }
 
                     NavItem {
-                        text: "Quit"
+                        text: qsTr("Quit")
                         iconName: "exit"
                         onClicked: appState.quit()
                     }
@@ -483,18 +483,17 @@ Control {
                         UnavailableCard {
                             icon: "qrc:/ui/icons/plug.svg"
                             iconColor: theme.danger
-                            title: "Not connected to the daemon"
-                            text: "The page " + shell.current.name + " needs LenovoLegion-Daemon. Check that the service runs "
-                                + "(systemctl status lenovo-legion-daemon.service) and that your user is in the group legion."
+                            title: qsTr("Not connected to the daemon")
+                            text: qsTr("The page %1 needs LenovoLegion-Daemon. Check that the service runs (systemctl status lenovo-legion-daemon.service) and that your user is in the group legion.").arg(shell.current.name)
 
                             ThemedButton {
                                 primary: true
-                                text: "Reconnect"
+                                text: qsTr("Reconnect")
                                 onClicked: appState.reconnect()
                             }
 
                             ThemedButton {
-                                text: "Open Help"
+                                text: qsTr("Open Help")
                                 onClicked: shell.currentPageId = "help"
                             }
                         }
@@ -566,7 +565,7 @@ Control {
 
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: appState.connected ? "Daemon connected" : "Daemon disconnected"
+                        text: appState.connected ? qsTr("Daemon connected") : qsTr("Daemon disconnected")
                         font.pixelSize: theme.fontPixelSize - 1
                         color: theme.subtext
                     }
@@ -574,7 +573,7 @@ Control {
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !appState.connected
-                        text: "Reconnect"
+                        text: qsTr("Reconnect")
                         font.bold: true
                         font.pixelSize: theme.fontPixelSize - 1
                         font.underline: reconnectHover.hovered
@@ -604,7 +603,7 @@ Control {
 
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "Restart needed"
+                        text: qsTr("Restart needed")
                         font.bold: true
                         font.pixelSize: theme.fontPixelSize - 1
                         color: theme.warning
@@ -688,7 +687,7 @@ Control {
 
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "Profile: <b>" + activeProfile.name.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</b>"
+                        text: qsTr("Profile: <b>%1</b>").arg(activeProfile.name.replace(/&/g, "&amp;").replace(/</g, "&lt;"))
                         textFormat: Text.StyledText
                         font.pixelSize: theme.fontPixelSize - 1
                         color: theme.subtext
@@ -698,7 +697,7 @@ Control {
                         ThemedToolTip {
                             visible: activeProfileHover.hovered
                             delay: 450
-                            text: "Active profile\nThe saved profile loaded last; all its settings are still active."
+                            text: qsTr("Active profile\nThe saved profile loaded last; all its settings are still active.")
                         }
                     }
                 }
@@ -766,37 +765,37 @@ Control {
 
                 // 1: Power & Thermal (Custom Mode Limits + Offsets + Fan Curve)
                 SubTabPage {
-                    sectionTitle: "Power & Thermal"
-                    sectionSubtitle: "Custom mode CPU/GPU power limits, range offsets and fan curve"
+                    sectionTitle: qsTr("Power & Thermal")
+                    sectionSubtitle: qsTr("Custom mode CPU/GPU power limits, range offsets and fan curve")
                     tabIndex: shell.powerTabIndex
                     onTabActivated: idx => shell.powerTabIndex = idx
 
-                    PowerPage    { title: ""; transparent: true; readonly property string tabText: "Power Limits"; readonly property string tabIcon: "limits"; readonly property string advisorId: "power" }
-                    FanCurvePage { title: ""; transparent: true; readonly property string tabText: "Fan Curve";    readonly property string tabIcon: "fan";    readonly property string advisorId: "fan-curve" }
+                    PowerPage    { title: ""; transparent: true; readonly property string tabText: qsTr("Power Limits"); readonly property string tabIcon: "limits"; readonly property string advisorId: "power" }
+                    FanCurvePage { title: ""; transparent: true; readonly property string tabText: qsTr("Fan Curve");    readonly property string tabIcon: "fan";    readonly property string advisorId: "fan-curve" }
                 }
 
                 // 2: CPU Tuning (Cores/Governor/EPP + Frequency + P-State/Voltage)
                 SubTabPage {
-                    sectionTitle: "CPU Tuning"
-                    sectionSubtitle: "Per-core & per-CCD governor, EPP, frequency caps and P-State controls"
+                    sectionTitle: qsTr("CPU Tuning")
+                    sectionSubtitle: qsTr("Per-core & per-CCD governor, EPP, frequency caps and P-State controls")
                     tabIndex: shell.cpuTabIndex
                     onTabActivated: idx => shell.cpuTabIndex = idx
 
-                    CpuControlPage   { title: ""; transparent: true; readonly property string tabText: "Cores, Governor & EPP"; readonly property string tabIcon: "cpu" }
-                    CpuFrequencyPage { title: ""; transparent: true; readonly property string tabText: "Frequency Limits";      readonly property string tabIcon: "frequency" }
-                    CpuPowerPage     { title: ""; transparent: true; readonly property string tabText: "P-State & Voltage";     readonly property string tabIcon: "power"; readonly property string advisorId: "cpu-power" }
+                    CpuControlPage   { title: ""; transparent: true; readonly property string tabText: qsTr("Cores, Governor & EPP"); readonly property string tabIcon: "cpu" }
+                    CpuFrequencyPage { title: ""; transparent: true; readonly property string tabText: qsTr("Frequency Limits");      readonly property string tabIcon: "frequency" }
+                    CpuPowerPage     { title: ""; transparent: true; readonly property string tabText: qsTr("P-State & Voltage");     readonly property string tabIcon: "power"; readonly property string advisorId: "cpu-power" }
                 }
 
                 // 3: GPU & Device
                 SubTabPage {
-                    sectionTitle: "GPU & Device"
-                    sectionSubtitle: "Graphics mode, NVIDIA clocks, hardware toggles and PCIe power saving"
+                    sectionTitle: qsTr("GPU & Device")
+                    sectionSubtitle: qsTr("Graphics mode, NVIDIA clocks, hardware toggles and PCIe power saving")
                     tabIndex: shell.deviceTabIndex
                     onTabActivated: idx => shell.deviceTabIndex = idx
 
-                    GpuPage    { title: ""; transparent: true; readonly property string tabText: "GPU";    readonly property string tabIcon: "gpu";    readonly property string advisorId: "gpu" }
-                    DevicePage { title: ""; transparent: true; readonly property string tabText: "Device"; readonly property string tabIcon: "device"; readonly property string advisorId: "device" }
-                    SystemPage { title: ""; transparent: true; readonly property string tabText: "System"; readonly property string tabIcon: "plug";   readonly property string advisorId: "system" }
+                    GpuPage    { title: ""; transparent: true; readonly property string tabText: qsTr("GPU");    readonly property string tabIcon: "gpu";    readonly property string advisorId: "gpu" }
+                    DevicePage { title: ""; transparent: true; readonly property string tabText: qsTr("Device"); readonly property string tabIcon: "device"; readonly property string advisorId: "device" }
+                    SystemPage { title: ""; transparent: true; readonly property string tabText: qsTr("System"); readonly property string tabIcon: "plug";   readonly property string advisorId: "system" }
                 }
 
                 // 4: Profiles

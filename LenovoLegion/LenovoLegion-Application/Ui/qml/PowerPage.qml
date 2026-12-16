@@ -9,7 +9,7 @@ import LenovoLegion.Ui 1.0
 SettingsPage {
     id: page
 
-    title: "Power"
+    title: qsTr("Power")
 
     // Groups next to each other on a wide page
     columnWidth: 540
@@ -26,7 +26,7 @@ SettingsPage {
      */
     function profilePresets(source,limits) {
         const profile = power.field("current_value", power.revision)
-        const presets = [{ text: "NONE", apply: false, values: {} }]
+        const presets = [{ text: qsTr("None"), apply: false, values: {} }]
 
         if (source === null || profile === null)
             return presets
@@ -129,7 +129,7 @@ SettingsPage {
 
             Label {
                 Layout.fillWidth: true
-                text: "Viewing preset defaults of the active power mode. Switch to Custom mode (Dashboard or Fn+Q) to edit power limits and range offsets."
+                text: qsTr("Viewing preset defaults of the active power mode. Switch to Custom mode (Dashboard or Fn+Q) to edit power limits and range offsets.")
                 color: theme.subtext
                 font.pixelSize: theme.fontPixelSize - 1
                 wrapMode: Text.Wrap
@@ -141,8 +141,8 @@ SettingsPage {
     Section {
         id: cpuSection
 
-        title: "CPU Power Control"
-        presetLabel: "Preset default Configuration"
+        title: qsTr("CPU Power Control")
+        presetLabel: qsTr("Preset default configuration")
         applyBar: true
         enabled: customMode
         source: DataSource {
@@ -166,8 +166,8 @@ SettingsPage {
     Section {
         id: gpuSection
 
-        title: "GPU Power Control"
-        presetLabel: "Preset default Configuration"
+        title: qsTr("GPU Power Control")
+        presetLabel: qsTr("Preset default configuration")
         applyBar: true
         enabled: customMode
         source: DataSource {
@@ -199,7 +199,7 @@ SettingsPage {
         id: offsetSection
 
         Layout.columnSpan: page.columns
-        title: "Advanced · Power Limit Range Offsets"
+        title: qsTr("Advanced · Power Limit Range Offsets")
         applyBar: true
         enabled: customMode
         source: cpuPower
@@ -227,7 +227,7 @@ SettingsPage {
 
                 Label {
                     Layout.fillWidth: true
-                    text: "Shifts the minimum and maximum bounds of continuous Custom Mode CPU/GPU sliders (matching Lenovo Legion Toolkit GodMode Min/Max Value Offset). Applies after clicking Apply; hardware and EC safeguards still enforce absolute safety ceilings."
+                    text: qsTr("Shifts the minimum and maximum bounds of continuous Custom Mode CPU/GPU sliders (matching Lenovo Legion Toolkit GodMode Min/Max Value Offset). Applies after clicking Apply; hardware and EC safeguards still enforce absolute safety ceilings.")
                     color: theme.subtext
                     font.pixelSize: theme.fontPixelSize - 1
                     wrapMode: Text.Wrap

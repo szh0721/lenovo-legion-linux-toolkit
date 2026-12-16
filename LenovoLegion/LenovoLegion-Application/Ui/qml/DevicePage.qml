@@ -6,7 +6,7 @@ import QtQuick.Layouts
 import LenovoLegion.Ui 1.0
 
 SettingsPage {
-    title: "Device"
+    title: qsTr("Device")
 
     // Groups next to each other on a wide page
     columnWidth: 540
@@ -52,14 +52,14 @@ SettingsPage {
 
                     Label {
                         Layout.fillWidth: true
-                        text: "Restart required"
+                        text: qsTr("Restart required")
                         font.bold: true
                         color: theme.text
                     }
 
                     Label {
                         Layout.fillWidth: true
-                        text: "The new GPU mode takes effect only after a restart of the system, until then the current mode stays active. The firmware may dim the display until the restart (the brightness keys do not change it). Save your work in other applications first."
+                        text: qsTr("The new GPU mode takes effect only after a restart of the system, until then the current mode stays active. The firmware may dim the display until the restart (the brightness keys do not change it). Save your work in other applications first.")
                         color: theme.text
                         wrapMode: Text.Wrap
                     }
@@ -67,7 +67,7 @@ SettingsPage {
                     Label {
                         Layout.fillWidth: true
                         visible: restartBanner.error.length > 0
-                        text: "The restart failed: " + restartBanner.error
+                        text: qsTr("The restart failed: %1").arg(restartBanner.error)
                         color: "#e5534b"
                         wrapMode: Text.Wrap
                     }
@@ -83,10 +83,10 @@ SettingsPage {
 
                 ThemedButton {
                     primary: true
-                    text: "Restart Now"
-                    onClicked: restartConfirm.ask("Restart the System",
-                                                  "Restart the system now to switch the GPU mode? Unsaved work in other applications is lost.",
-                                                  "Restart", true, () => {
+                    text: qsTr("Restart Now")
+                    onClicked: restartConfirm.ask(qsTr("Restart the System"),
+                                                  qsTr("Restart the system now to switch the GPU mode? Unsaved work in other applications is lost."),
+                                                  qsTr("Restart"), true, () => {
                         restartBanner.error = ""
                         appState.restartSystem()
                     })
@@ -105,7 +105,7 @@ SettingsPage {
 
     // Selected fields, written immediately
     Section {
-        title: "Hardware Control"
+        title: qsTr("Hardware Control")
         source: DataSource {
             id: other
 
@@ -128,7 +128,7 @@ SettingsPage {
 
     // Turning the notebook on (Legion WMI other mode, the firmware keeps the settings)
     Section {
-        title: "Power On"
+        title: qsTr("Power On")
         source: other
         visible: other.value("instant_boot_ac.supported", other.revision) === true
                  || other.value("instant_boot_usb_pd.supported", other.revision) === true
@@ -141,7 +141,7 @@ SettingsPage {
 
     // Charging of the battery and of the USB devices (ACPI device VPC2004)
     Section {
-        title: "Charging"
+        title: qsTr("Charging")
         source: other
         visible: other.value("conservation_mode.supported", other.revision) === true
                  || other.value("rapid_charge.supported", other.revision) === true
@@ -156,7 +156,7 @@ SettingsPage {
     Section {
         id: gpuControl
 
-        title: "GPU Control"
+        title: qsTr("GPU Control")
         source: DataSource {
             id: gpuSwitch
 
@@ -196,7 +196,7 @@ SettingsPage {
             Label {
                 Layout.alignment: Qt.AlignTop
                 Layout.topMargin: 6
-                text: "GPU Working Mode"
+                text: qsTr("GPU Working Mode")
                 font.bold: true
             }
 
@@ -205,7 +205,7 @@ SettingsPage {
 
                 ThemedRadioButton {
                     visible: !gpuModes.section.biosIntegrated
-                    text: "Dynamic – both GPUs, the integrated one drives the display"
+                    text: qsTr("Dynamic – both GPUs, the integrated one drives the display")
                     checked: gpuModes.section.dynamic
                     enabled: gpuModes.section.settable.includes(0)
                     onClicked: {
@@ -218,12 +218,12 @@ SettingsPage {
                     ThemedToolTip {
                         visible: parent.hovered
                         delay: 500
-                        text: "The display is connected to the integrated GPU, the discrete GPU renders on demand (games, PRIME offload). How the discrete GPU is used is set below. Takes effect after a restart when switching from Dedicated."
+                        text: qsTr("The display is connected to the integrated GPU, the discrete GPU renders on demand (games, PRIME offload). How the discrete GPU is used is set below. Takes effect after a restart when switching from Dedicated.")
                     }
                 }
 
                 ThemedRadioButton {
-                    text: "Dedicated – the discrete GPU only (G-Sync)"
+                    text: qsTr("Dedicated – the discrete GPU only (G-Sync)")
                     checked: gpuModes.section.mode === 3
                     enabled: gpuModes.section.settable.includes(3)
                     onClicked: {
@@ -234,23 +234,23 @@ SettingsPage {
                     ThemedToolTip {
                         visible: parent.hovered
                         delay: 500
-                        text: "The display is connected to the discrete GPU through the MUX: G-Sync, the lowest latency, the highest power. Takes effect after a restart of the system."
+                        text: qsTr("The display is connected to the discrete GPU through the MUX: G-Sync, the lowest latency, the highest power. Takes effect after a restart of the system.")
                     }
                 }
 
                 // Integrated of the BIOS: shown only when it is set, not settable from the application
                 ThemedRadioButton {
                     visible: gpuModes.section.biosIntegrated
-                    text: "Integrated – the integrated GPU only (set in the BIOS)"
+                    text: qsTr("Integrated – the integrated GPU only (set in the BIOS)")
                     checked: gpuModes.section.biosIntegrated
                     enabled: false
                 }
 
                 Label {
                     Layout.leftMargin: 28
-                    text: gpuModes.section.biosIntegrated ? "The discrete GPU is switched off in the BIOS. Dedicated takes effect after a restart, Dynamic is set back in the BIOS setup (F2)."
-                                                          : "A change of the working mode takes effect after a restart."
-                    color: theme.disabledText
+                    text: gpuModes.section.biosIntegrated ? qsTr("The discrete GPU is switched off in the BIOS. Dedicated takes effect after a restart, Dynamic is set back in the BIOS setup (F2).")
+                                                          : qsTr("A change of the working mode takes effect after a restart.")
+                    color: theme.subtext
                     font.pixelSize: theme.fontPixelSize - 1
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
@@ -262,7 +262,7 @@ SettingsPage {
                 Layout.alignment: Qt.AlignTop
                 Layout.topMargin: 6
                 visible: gpuModes.section.dynamic
-                text: "Dynamic Mode"
+                text: qsTr("Dynamic Mode")
                 font.bold: true
             }
 
@@ -272,12 +272,12 @@ SettingsPage {
 
                 Repeater {
                     model: [
-                        { value: 0, text: "Default – the discrete GPU used on demand",
-                          tooltip: "The discrete GPU is powered down when no application uses it and wakes up for games and other applications which need it." },
-                        { value: 2, text: "Auto – the discrete GPU off on the battery",
-                          tooltip: "On the charger the same as Default, on the battery the firmware switches the discrete GPU off." },
-                        { value: 1, text: "iGPU – the discrete GPU off",
-                          tooltip: "The firmware switches the discrete GPU off, applications use the integrated GPU only. On Linux the GPU stays in the system and sleeps (it is not ejected as on Windows)." }
+                        { value: 0, text: qsTr("Default – the discrete GPU used on demand"),
+                          tooltip: qsTr("The discrete GPU is powered down when no application uses it and wakes up for games and other applications which need it.") },
+                        { value: 2, text: qsTr("Auto – the discrete GPU off on the battery"),
+                          tooltip: qsTr("On the charger the same as Default, on the battery the firmware switches the discrete GPU off.") },
+                        { value: 1, text: qsTr("iGPU – the discrete GPU off"),
+                          tooltip: qsTr("The firmware switches the discrete GPU off, applications use the integrated GPU only. On Linux the GPU stays in the system and sleeps (it is not ejected as on Windows).") }
                     ]
 
                     delegate: ThemedRadioButton {
@@ -301,7 +301,7 @@ SettingsPage {
 
                 Label {
                     Layout.leftMargin: 28
-                    text: "Set at once, no restart."
+                    text: qsTr("Set at once, no restart.")
                     color: theme.disabledText
                     font.pixelSize: theme.fontPixelSize - 1
                 }

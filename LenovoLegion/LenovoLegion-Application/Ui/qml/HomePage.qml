@@ -74,12 +74,12 @@ ScrollView {
             return ""
         const m = gpuSwitch.value("current", gpuSwitch.revision)
         switch (m) {
-        case 0: return "Hybrid (Default)"
-        case 1: return "iGPU Only"
-        case 2: return "Hybrid (Auto)"
-        case 3: return "dGPU Only (G-Sync)"
-        case 4: return "Integrated (BIOS)"
-        default: return "Unknown"
+        case 0: return qsTr("Hybrid (Default)")
+        case 1: return qsTr("iGPU Only")
+        case 2: return qsTr("Hybrid (Auto)")
+        case 3: return qsTr("dGPU Only (G-Sync)")
+        case 4: return qsTr("Integrated (BIOS)")
+        default: return qsTr("Unknown")
         }
     }
 
@@ -155,26 +155,26 @@ ScrollView {
                 spacing: 2
 
                 Label {
-                    text: "Dashboard"
+                    text: qsTr("Dashboard")
                     font.pixelSize: theme.fontPixelSize + 9
                     font.bold: true
                     color: theme.text
                 }
 
                 Label {
-                    text: "Live hardware telemetry, power modes and quick laptop controls"
+                    text: qsTr("Live hardware telemetry, power modes and quick laptop controls")
                     font.pixelSize: theme.fontPixelSize - 1
                     color: theme.subtext
                 }
             }
 
             ThemedButton {
-                text: "Power & Thermal →"
+                text: qsTr("Power & Thermal →")
                 onClicked: home.navigateRequested("power", 0)
             }
 
             ThemedButton {
-                text: "CPU Tuning →"
+                text: qsTr("CPU Tuning →")
                 onClicked: home.navigateRequested("cpu", 0)
             }
         }
@@ -226,7 +226,7 @@ ScrollView {
 
                 Section {
                     Layout.fillWidth: true
-                    title: "Battery & Charging"
+                    title: qsTr("Battery & Charging")
                     visible: home.hasChargingControls
 
                     QuickToggleTile { source: other; path: "conservation_mode.current" }
@@ -236,7 +236,7 @@ ScrollView {
 
                 Section {
                     Layout.fillWidth: true
-                    title: "Quick Hardware Controls"
+                    title: qsTr("Quick Hardware Controls")
                     visible: home.hasHardwareControls
 
                     GridLayout {
@@ -257,7 +257,7 @@ ScrollView {
 
                 Section {
                     Layout.fillWidth: true
-                    title: "Graphics & Processor"
+                    title: qsTr("Graphics & Processor")
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -269,20 +269,20 @@ ScrollView {
                             spacing: 2
 
                             Label {
-                                text: "GPU Working Mode"
+                                text: qsTr("GPU Working Mode")
                                 font.bold: true
                                 color: theme.text
                             }
 
                             Label {
-                                text: home.gpuModeText + (gpuSwitch.value("restart_required", gpuSwitch.revision) === true ? " · Restart pending" : "")
+                                text: home.gpuModeText + (gpuSwitch.value("restart_required", gpuSwitch.revision) === true ? qsTr(" · Restart pending") : "")
                                 color: gpuSwitch.value("restart_required", gpuSwitch.revision) === true ? theme.warning : theme.subtext
                                 font.pixelSize: theme.fontPixelSize - 1
                             }
                         }
 
                         ThemedButton {
-                            text: "Configure"
+                            text: qsTr("Configure")
                             onClicked: home.navigateRequested("device", 1)
                         }
                     }
@@ -305,13 +305,13 @@ ScrollView {
                             spacing: 2
 
                             Label {
-                                text: "SMT (Hyper-Threading)"
+                                text: qsTr("SMT (Hyper-Threading)")
                                 font.bold: true
                                 color: theme.text
                             }
 
                             Label {
-                                text: smt.value("active", smt.revision) !== false ? "All logical threads active" : "Sibling threads disabled"
+                                text: smt.value("active", smt.revision) !== false ? qsTr("All logical threads active") : qsTr("Sibling threads disabled")
                                 color: theme.subtext
                                 font.pixelSize: theme.fontPixelSize - 1
                             }
@@ -338,22 +338,22 @@ ScrollView {
                         spacing: 8
 
                         ThemedButton {
-                            text: "Cores & EPP"
+                            text: qsTr("Cores & EPP")
                             onClicked: home.navigateRequested("cpu", 0)
                         }
 
                         ThemedButton {
-                            text: "Freq Limits"
+                            text: qsTr("Freq Limits")
                             onClicked: home.navigateRequested("cpu", 1)
                         }
 
                         ThemedButton {
-                            text: "Fan Curve"
+                            text: qsTr("Fan Curve")
                             onClicked: home.navigateRequested("power", 1)
                         }
 
                         ThemedButton {
-                            text: "GPU Clocks"
+                            text: qsTr("GPU Clocks")
                             onClicked: home.navigateRequested("device", 0)
                         }
                     }

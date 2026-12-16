@@ -321,7 +321,7 @@ SettingsPage {
                 spacing: 8
 
                 Label {
-                    text: "Live Telemetry"
+                    text: qsTr("Live Telemetry")
                     font.bold: true
                     font.pixelSize: theme.fontPixelSize + 1
                     color: theme.text
@@ -362,14 +362,14 @@ SettingsPage {
                 Item { Layout.fillWidth: true }
 
                 ThemedButton {
-                    text: "CPU Details ↗"
+                    text: qsTr("CPU Details ↗")
                     checked: cpuWindow.open
                     onClicked: cpuWindow.open = !cpuWindow.open
                 }
 
                 ThemedButton {
                     visible: page.dgpuShown
-                    text: "GPU Details ↗"
+                    text: qsTr("GPU Details ↗")
                     checked: gpuWindow.open
                     onClicked: gpuWindow.open = !gpuWindow.open
                 }
@@ -380,7 +380,7 @@ SettingsPage {
                     readonly property var windows: page.historyMinutes >= 30 ? [0, 600, 1800] : [0, 600]
 
                     implicitWidth: 132
-                    model: page.historyMinutes >= 30 ? ["1 min (live)", "10 min", "30 min"] : ["1 min (live)", "10 min"]
+                    model: page.historyMinutes >= 30 ? [qsTr("1 min (live)"), qsTr("10 min"), qsTr("30 min")] : [qsTr("1 min (live)"), qsTr("10 min")]
                     currentIndex: windows.indexOf(page.historyWindow)
                     onModelChanged: currentIndex = Qt.binding(() => windowCombo.windows.indexOf(page.historyWindow))
                     onActivated: index => page.historyWindow = windows[index]
@@ -388,7 +388,7 @@ SettingsPage {
                     ThemedToolTip {
                         visible: parent.hovered
                         delay: 450
-                        text: "Time window of the telemetry charts (1 min live samples, or 10 / 30 min peak-preserving daemon history)."
+                        text: qsTr("Time window of the telemetry charts (1 min live samples, or 10 / 30 min peak-preserving daemon history).")
                     }
                 }
             }
@@ -408,7 +408,7 @@ SettingsPage {
                     Layout.fillWidth: true
                     twoLines: true
                     seriesColor: "#4cc2ff"
-                    title: "CPU Clock [%1 MHz]"
+                    title: qsTr("CPU Clock") + " [%1 MHz]"
                     fieldWidth: 4
                     minimum: page.allRange.min
                     maximum: page.allRange.max
@@ -422,7 +422,7 @@ SettingsPage {
                     Layout.fillWidth: true
                     twoLines: true
                     seriesColor: "#38bdf8"
-                    title: "P-Core [%1 MHz]"
+                    title: qsTr("P-Core") + " [%1 MHz]"
                     fieldWidth: 4
                     minimum: page.performanceRange.min
                     maximum: page.performanceRange.max
@@ -436,7 +436,7 @@ SettingsPage {
                     Layout.fillWidth: true
                     twoLines: true
                     seriesColor: "#818cf8"
-                    title: "E-Core [%1 MHz]"
+                    title: qsTr("E-Core") + " [%1 MHz]"
                     fieldWidth: 4
                     minimum: page.efficientRange.min
                     maximum: page.efficientRange.max
@@ -449,7 +449,7 @@ SettingsPage {
                     Layout.fillWidth: true
                     twoLines: true
                     seriesColor: "#a855f7"
-                    title: "CPU Power [%1 W]"
+                    title: qsTr("CPU Power") + " [%1 W]"
                     minimum: 0
                     maximum: 250
                     tooltip: (cpuInfo.value("cpu_model", cpuInfo.revision)) + "\nPower: " + Math.round(value) + " W\nRange: 0 – 250 W"
@@ -462,7 +462,7 @@ SettingsPage {
                     Layout.fillWidth: true
                     twoLines: true
                     seriesColor: "#3fb950"
-                    title: "GPU Power [%1 W]"
+                    title: qsTr("GPU Power") + " [%1 W]"
                     minimum: 0
                     maximum: Math.max(10, nvml.value("hardware_monitor.power.max_value", nvml.revision) / 1000)
                     tooltip: (nvml.value("gpu_suspended", nvml.revision)) ? nvml.value("name", nvml.revision) + "\nGPU is suspended (power saving)"
@@ -478,7 +478,7 @@ SettingsPage {
                     Layout.fillWidth: true
                     twoLines: true
                     seriesColor: "#2dd4bf"
-                    title: "iGPU Load [%1 %]"
+                    title: qsTr("iGPU Load") + " [%1 %]"
                     minimum: 0
                     maximum: 100
                     tooltip: "Integrated GPU (" + (igpu.value("driver", igpu.revision) ?? "") + ")\nLoad: " + Math.round(value) + " %"

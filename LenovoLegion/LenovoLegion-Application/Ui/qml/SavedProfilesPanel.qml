@@ -8,7 +8,7 @@ import LenovoLegion.Ui 1.0
 Section {
     id: panel
 
-    title: "Saved Profiles"
+    title: qsTr("Saved Profiles")
     font.pixelSize: theme.fontPixelSize
 
     source: DataSource {
@@ -33,7 +33,7 @@ Section {
     Label {
         Layout.fillWidth: true
         visible: profiles.available && panel.names.length === 0
-        text: "No saved profiles yet — create one on the Profiles page."
+        text: qsTr("No saved profiles yet — create one on the Profiles page.")
         color: theme.subtext
         font.pixelSize: theme.fontPixelSize - 1
         wrapMode: Text.Wrap
@@ -61,7 +61,7 @@ Section {
 
         ThemedButton {
             primary: true
-            text: "Load"
+            text: qsTr("Load")
             enabled: selection.currentIndex >= 0
             onClicked: {
                 const name = selection.currentText

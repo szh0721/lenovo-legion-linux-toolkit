@@ -15,7 +15,7 @@ DetailWindow {
 
     required property DataSource nvmlSource
 
-    title: "GPU Details"
+    title: qsTr("GPU Details")
     width: 1200
     height: 900
     minimumWidth: 900
@@ -122,7 +122,7 @@ DetailWindow {
                     id: stateLabel
 
                     anchors.centerIn: parent
-                    text: window.suspended ? "Suspended" : "Active"
+                    text: window.suspended ? qsTr("Suspended") : qsTr("Active")
                     font.bold: true
                     color: window.suspended ? theme.disabledText : theme.accentText
                 }
@@ -140,7 +140,7 @@ DetailWindow {
 
     // Live values
     Section {
-        title: "Now"
+        title: qsTr("Now")
 
         GridLayout {
             Layout.fillWidth: true
@@ -245,7 +245,7 @@ DetailWindow {
             spacing: 12
 
             Section {
-                title: "Clocks"
+                title: qsTr("Clocks")
 
                 ChartRow {
                     HistoryChart {
@@ -278,7 +278,7 @@ DetailWindow {
             }
 
             Section {
-                title: "Load and memory"
+                title: qsTr("Load and memory")
 
                 ChartRow {
                     HistoryChart {
@@ -312,7 +312,7 @@ DetailWindow {
             }
 
             Section {
-                title: "Thermal, power and PCIe"
+                title: qsTr("Thermal, power and PCIe")
 
                 ChartRow {
                     HistoryChart {

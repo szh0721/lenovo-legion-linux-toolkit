@@ -15,7 +15,7 @@ Section {
 
     property DataSource topology    // CPU_TOPOLOGY
 
-    title: "CPU Frequency Limits"
+    title: qsTr("CPU Frequency Limits")
     applyBar: true
     stretchContent: true
 
@@ -64,11 +64,11 @@ Section {
 
     readonly property int presetStep: 500
     readonly property var presets: {
-        const result = [{ text: "Full range", kind: "full", level: 0 }]
+        const result = [{ text: qsTr("Full range"), kind: "full", level: 0 }]
         const cpus   = targets()
 
         if (cpus.length > 0 && cpus.every(cpu => baseFrequency(cpu) > 0))
-            result.push({ text: "Base frequency (no boost)", kind: "base", level: 0 })
+            result.push({ text: qsTr("Base frequency (no boost)"), kind: "base", level: 0 })
 
         const first = Math.ceil((rangeMin + 1) / presetStep) * presetStep
         const levels = []
@@ -77,10 +77,10 @@ Section {
             levels.push(level)
 
         for (const level of levels)
-            result.push({ text: "Up to " + (level / 1000).toFixed(1) + " GHz", kind: "upTo", level: level })
+            result.push({ text: qsTr("Up to %1 GHz").arg((level / 1000).toFixed(1)), kind: "upTo", level: level })
 
         for (const level of levels)
-            result.push({ text: "Fixed " + (level / 1000).toFixed(1) + " GHz", kind: "fixed", level: level })
+            result.push({ text: qsTr("Fixed %1 GHz").arg((level / 1000).toFixed(1)), kind: "fixed", level: level })
 
         return result
     }
@@ -349,7 +349,10 @@ Section {
                         id: pillLabel
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
-                        text: pill.modelData === "All" ? "All Threads" : pill.modelData
+                        text: pill.modelData === "All" ? qsTr("All Threads")
+                            : pill.modelData === "Performance" ? qsTr("Performance")
+                            : pill.modelData === "Efficiency" ? qsTr("Efficiency")
+                            : pill.modelData
                         font.bold: pill.active
                         font.pixelSize: theme.fontPixelSize - 1
                         color: pill.active ? theme.text : theme.subtext
@@ -359,7 +362,7 @@ Section {
         }
 
         Label {
-            text: "Preset"
+            text: qsTr("Preset")
             color: theme.subtext
         }
 
@@ -370,7 +373,7 @@ Section {
             model: grid.presets
             textRole: "text"
             currentIndex: grid.shownPreset
-            displayText: currentIndex >= 0 ? currentText : "Custom"
+            displayText: currentIndex >= 0 ? currentText : qsTr("Custom")
             onActivated: index => {
                 grid.setPreset(grid.presets[index])
                 currentIndex = Qt.binding(() => grid.shownPreset)
@@ -379,7 +382,7 @@ Section {
             ThemedToolTip {
                 visible: parent.hovered
                 delay: 450
-                text: "Quick frequency limits for the active filter (e.g. cap CCD 2 independently while keeping CCD 1 unlocked)."
+                text: qsTr("Quick frequency limits for the active filter (e.g. cap CCD 2 independently while keeping CCD 1 unlocked).")
             }
         }
     }
@@ -403,7 +406,7 @@ Section {
             rowSpacing: 6
 
             Label {
-                text: (grid.filter === "All" ? "All" : grid.filter) + " Min"
+                text: (grid.filter === "All" ? qsTr("All") : grid.filter) + " " + qsTr("Min")
                 color: theme.subtext
             }
 
@@ -424,7 +427,7 @@ Section {
             }
 
             Label {
-                text: (grid.filter === "All" ? "All" : grid.filter) + " Max"
+                text: (grid.filter === "All" ? qsTr("All") : grid.filter) + " " + qsTr("Max")
                 color: theme.subtext
             }
 
@@ -481,8 +484,8 @@ Section {
                     Layout.columnSpan: modelData.span
                     Layout.topMargin: 4
                     text: grid.multiDie
-                        ? ("CCD " + (modelData.index + 1) + " · " + modelData.count + " threads")
-                        : ((modelData.index === 0 ? "Performance" : "Efficiency") + " (" + modelData.count + ")")
+                        ? qsTr("CCD %1 · %2 threads").arg(modelData.index + 1).arg(modelData.count)
+                        : ((modelData.index === 0 ? qsTr("Performance") : qsTr("Efficiency")) + " (" + modelData.count + ")")
                     font.bold: true
                     color: grid.multiDie ? (modelData.index === 0 ? "#4cc2ff" : "#f59e0b") : theme.text
                 }
@@ -512,9 +515,9 @@ Section {
                     cpu: modelData
                     kind: grid.kind(modelData)
                     modified: (minModel !== null && minModel.modified) || (maxModel !== null && maxModel.modified)
-                    subtitle: "Core " + coreId
+                    subtitle: qsTr("Core %1").arg(coreId)
                               + (grid.multiDie ? " · CCD " + (grid.dieIndexOf(modelData) + 1) : "")
-                              + (grid.baseFrequency(modelData) > 0 ? " · base " + grid.baseFrequency(modelData) + " MHz" : "")
+                              + (grid.baseFrequency(modelData) > 0 ? qsTr(" · base %1 MHz").arg(grid.baseFrequency(modelData)) : "")
                     details: grid.threadDetails(modelData)
 
                     headerContent: Row {

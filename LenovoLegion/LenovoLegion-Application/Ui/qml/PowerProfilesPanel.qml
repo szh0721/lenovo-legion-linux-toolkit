@@ -10,7 +10,7 @@ Section {
 
     signal configureCustomRequested()
 
-    title: "Power Mode"
+    title: qsTr("Power Mode")
     titleIcon: "qrc:/images/icons/LenovoLegionIco.png"
     font.pixelSize: theme.fontPixelSize
 
@@ -26,7 +26,7 @@ Section {
     Label {
         Layout.fillWidth: true
         visible: !power.available
-        text: power.moduleError.length > 0 ? power.moduleError : "Requires the Lenovo Legion kernel driver"
+        text: power.moduleError.length > 0 ? power.moduleError : qsTr("Requires the Lenovo Legion kernel driver")
         color: theme.modified
         font.bold: true
         wrapMode: Text.Wrap
@@ -74,7 +74,7 @@ Section {
             spacing: 0
 
             Label {
-                text: "Active mode"
+                text: qsTr("Active mode")
                 font.pixelSize: theme.fontPixelSize - 2
                 color: theme.subtext
             }
@@ -89,7 +89,7 @@ Section {
 
         ThemedButton {
             visible: panel.active !== null && panel.active.value === 255
-            text: "Custom Settings →"
+            text: qsTr("Custom Settings →")
             onClicked: panel.configureCustomRequested()
         }
     }
@@ -126,7 +126,7 @@ Section {
                 ThemedToolTip {
                     visible: card.needsAc && cardHover.hovered
                     delay: 400
-                    text: "Needs the AC power adapter"
+                    text: qsTr("Needs the AC power adapter")
                 }
 
                 onClicked: if (!selected) panel.profile.value = modelData.value
@@ -203,7 +203,7 @@ Section {
 
             Label {
                 Layout.fillWidth: true
-                text: "On battery — dimmed modes require the AC adapter."
+                text: qsTr("On battery — dimmed modes require the AC adapter.")
                 font.pixelSize: theme.fontPixelSize - 1
                 color: theme.subtext
                 wrapMode: Text.Wrap

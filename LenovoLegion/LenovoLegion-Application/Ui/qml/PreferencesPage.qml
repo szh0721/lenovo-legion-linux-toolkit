@@ -38,13 +38,13 @@ SettingsPage {
             values[key] = changes[key]
 
         if (!daemon.sendCommand(values)) {
-            notifications.notify("Daemon", daemon.lastError.length > 0 ? daemon.lastError : "The daemon did not accept the settings")
+            notifications.notify(qsTr("Daemon"), daemon.lastError.length > 0 ? daemon.lastError : qsTr("The daemon did not accept the settings"))
             daemon.reload()
             return
         }
 
         if (done !== undefined)
-            notifications.notify("Daemon", done, "success")
+            notifications.notify(qsTr("Daemon"), done, "success")
     }
 
     // The categories of the desktop notifications are read again after a change of the application settings
@@ -127,15 +127,15 @@ SettingsPage {
     }
 
     readonly property var themes: [
-        { value: 4, name: "Fluent Dark", hint: "Modern dark with sky-blue accents (LLT style)",
+        { value: 4, name: qsTr("Fluent Dark"), hint: qsTr("Modern dark with sky-blue accents (LLT style)"),
           window: "#18181b", group: "#202025", text: "#f4f4f6", accent: "#4cc2ff", accentText: "#0b1218" },
-        { value: 3, name: "Legion Dark", hint: "Deep dark with warm amber accents",
+        { value: 3, name: qsTr("Legion Dark"), hint: qsTr("Deep dark with warm amber accents"),
           window: "#1b1b1e", group: "#232327", text: "#f0f0f2", accent: "#ff8c1a", accentText: "#140d04" },
-        { value: 1, name: "Fluent Light", hint: "Clean light with blue accents",
+        { value: 1, name: qsTr("Fluent Light"), hint: qsTr("Clean light with blue accents"),
           window: "#f3f4f6", group: "#ffffff", text: "#18181b", accent: "#0067c0", accentText: "#ffffff" },
-        { value: 2, name: "Slate", hint: "Soft slate gray with emerald accents",
+        { value: 2, name: qsTr("Slate"), hint: qsTr("Soft slate gray with emerald accents"),
           window: "#2c2f33", group: "#33373d", text: "#eceff4", accent: "#4ea86d", accentText: "#0b160f" },
-        { value: 0, name: "System", hint: "Follow desktop system palette",
+        { value: 0, name: qsTr("System"), hint: qsTr("Follow desktop system palette"),
           window: system.window, group: system.base, text: system.windowText, accent: system.highlight, accentText: system.highlightedText }
     ]
 
@@ -304,7 +304,7 @@ SettingsPage {
                 spacing: 4
 
                 Label {
-                    text: "Settings"
+                    text: qsTr("Settings")
                     font.pixelSize: theme.fontPixelSize + 12
                     font.bold: true
                     color: theme.text
@@ -312,8 +312,8 @@ SettingsPage {
 
                 Label {
                     Layout.fillWidth: true
-                    text: "Appearance and behavior of this application and the configuration of the daemon. Changes are saved at once."
-                    color: theme.disabledText
+                    text: qsTr("Appearance and behavior of this application and the configuration of the daemon. Changes are saved at once.")
+                    color: theme.subtext
                     wrapMode: Text.Wrap
                 }
             }
@@ -347,7 +347,7 @@ SettingsPage {
 
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: daemon.available ? "Daemon connected" : "Daemon not connected"
+                        text: daemon.available ? qsTr("Daemon connected") : qsTr("Daemon not connected")
                         font.bold: true
                         color: theme.text
                     }
@@ -360,7 +360,28 @@ SettingsPage {
     Section {
         Layout.fillWidth: true
         Layout.columnSpan: page.columns
-        title: "Appearance"
+        title: qsTr("Appearance & Language")
+
+        ChoiceRow {
+            title: qsTr("Language")
+            description: qsTr("Display language of the user interface (switches immediately without restarting).")
+            choices: [
+                { text: qsTr("System default"), value: "system" },
+                { text: "简体中文", value: "zh_CN" },
+                { text: "English", value: "en" }
+            ]
+            value: appSettings.language
+            onSelected: value => appSettings.language = value
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.topMargin: 2
+            Layout.bottomMargin: 4
+            implicitHeight: 1
+            color: theme.groupBorder
+            opacity: 0.7
+        }
 
         GridLayout {
             Layout.fillWidth: true
@@ -509,32 +530,32 @@ SettingsPage {
         Layout.fillWidth: true
         Layout.preferredWidth: 0
         Layout.alignment: Qt.AlignTop
-        title: "Application"
+        title: qsTr("Application")
 
         SwitchRow {
-            title: "Start minimized"
-            description: "Start in the system tray without showing the window."
+            title: qsTr("Start minimized")
+            description: qsTr("Start in the system tray without showing the window.")
             checked: appSettings.startMinimized
             onToggled: value => appSettings.startMinimized = value
         }
 
         SwitchRow {
-            title: "Minimize to tray on close"
-            description: "Closing the window keeps the application running in the system tray."
+            title: qsTr("Minimize to tray on close")
+            description: qsTr("Closing the window keeps the application running in the system tray.")
             checked: appSettings.minimizeToTray
             onToggled: value => appSettings.minimizeToTray = value
         }
 
         SwitchRow {
-            title: "Debug logging"
-            description: "More messages in the log of the application."
+            title: qsTr("Debug logging")
+            description: qsTr("More messages in the log of the application.")
             checked: appSettings.debugLogging
             onToggled: value => appSettings.debugLogging = value
         }
 
         SwitchRow {
-            title: "Trace logging"
-            description: "All messages in the log of the application (large logs, for bug reports)."
+            title: qsTr("Trace logging")
+            description: qsTr("All messages in the log of the application (large logs, for bug reports).")
             checked: appSettings.traceLogging
             onToggled: value => appSettings.traceLogging = value
         }
@@ -544,39 +565,39 @@ SettingsPage {
         Layout.fillWidth: true
         Layout.preferredWidth: 0
         Layout.alignment: Qt.AlignTop
-        title: "Daemon"
+        title: qsTr("Daemon")
         source: daemon
         // Reconnect stays usable without the connection, the switches are disabled
         showUnavailable: false
 
         SwitchRow {
             enabled: daemon.available
-            title: "Apply saved settings on start"
-            description: "The daemon applies the saved hardware configuration when it starts (after a reboot)."
+            title: qsTr("Apply saved settings on start")
+            description: qsTr("The daemon applies the saved hardware configuration when it starts (after a reboot).")
             checked: page.daemonValue("apply_settings_on_start")
             onToggled: value => page.sendDaemon({ "apply_settings_on_start": value })
         }
 
         SwitchRow {
             enabled: daemon.available
-            title: "Save settings on exit"
-            description: "The daemon saves the current hardware configuration when it stops."
+            title: qsTr("Save settings on exit")
+            description: qsTr("The daemon saves the current hardware configuration when it stops.")
             checked: page.daemonValue("save_settings_on_exit")
             onToggled: value => page.sendDaemon({ "save_settings_on_exit": value })
         }
 
         SwitchRow {
             enabled: daemon.available
-            title: "Debug logging"
-            description: "More messages in the log of the daemon (journalctl -u lenovo-legion-daemon.service)."
+            title: qsTr("Debug logging")
+            description: qsTr("More messages in the log of the daemon (journalctl -u lenovo-legion-daemon.service).")
             checked: page.daemonValue("debug_logging")
             onToggled: value => page.sendDaemon({ "debug_logging": value })
         }
 
         SwitchRow {
             enabled: daemon.available
-            title: "Trace logging"
-            description: "All messages in the log of the daemon."
+            title: qsTr("Trace logging")
+            description: qsTr("All messages in the log of the daemon.")
             checked: page.daemonValue("trace_logging")
             onToggled: value => page.sendDaemon({ "trace_logging": value })
         }
@@ -588,17 +609,17 @@ SettingsPage {
             spacing: 8
 
             ThemedButton {
-                text: "Save Current Configuration"
+                text: qsTr("Save Current Configuration")
                 enabled: daemon.available
-                onClicked: confirm.ask("Save Configuration",
-                                       "Save the current hardware configuration (power profile, power limits, fan curve, CPU and GPU settings) to the configuration of the daemon?",
-                                       "Save", false, () => page.sendDaemon({ "save_now": true }, "Current configuration saved"))
+                onClicked: confirm.ask(qsTr("Save Configuration"),
+                                       qsTr("Save the current hardware configuration (power profile, power limits, fan curve, CPU and GPU settings) to the configuration of the daemon?"),
+                                       qsTr("Save"), false, () => page.sendDaemon({ "save_now": true }, qsTr("Current configuration saved")))
             }
 
             ThemedButton {
-                text: "Reconnect"
+                text: qsTr("Reconnect")
                 onClicked: {
-                    notifications.notify("Daemon", "Connecting to the daemon again", "info")
+                    notifications.notify(qsTr("Daemon"), qsTr("Connecting to the daemon again"), "info")
                     appSettings.reconnectDaemon()
                 }
             }
@@ -609,11 +630,11 @@ SettingsPage {
     Section {
         Layout.fillWidth: true
         Layout.columnSpan: page.columns
-        title: "Notification Agent"
+        title: qsTr("Notification Agent")
 
         SwitchRow {
-            title: "Desktop notifications"
-            description: "The agent of your session shows notifications of the desktop, also when the application is not running. Changes made in the application or by a profile are not told."
+            title: qsTr("Desktop notifications")
+            description: qsTr("The agent of your session shows notifications of the desktop, also when the application is not running. Changes made in the application or by a profile are not told.")
             checked: appSettings.desktopNotifications
             onToggled: value => appSettings.desktopNotifications = value
         }
@@ -627,15 +648,15 @@ SettingsPage {
 
             Repeater {
                 model: [
-                    { category: "power-mode", title: "Power mode",                description: "Fn+Q or the firmware (e.g. the power adapter) changed the power mode." },
-                    { category: "keyboard",   title: "Keyboard lighting",         description: "Fn+Space and the backlight keys: the preset or the brightness." },
-                    { category: "camera",     title: "Camera",                    description: "The camera switch turned the camera on or off." },
-                    { category: "fn-lock",    title: "Fn lock",                   description: "Fn+Esc." },
-                    { category: "key-lock",   title: "Touchpad and Windows key",  description: "Their keys enabled or disabled them." },
-                    { category: "logo",       title: "Logo light",                description: "The key of the logo light." },
-                    { category: "profile",    title: "Automatic profiles",        description: "A profile loaded by the automatic switching." },
-                    { category: "adapter",    title: "Low wattage power adapter", description: "The performance of the notebook is limited." },
-                    { category: "charger",    title: "Power adapter",             description: "Connected or disconnected (the desktop usually tells it itself)." }
+                    { category: "power-mode", title: qsTr("Power mode"),                description: qsTr("Fn+Q or the firmware (e.g. the power adapter) changed the power mode.") },
+                    { category: "keyboard",   title: qsTr("Keyboard lighting"),         description: qsTr("Fn+Space and the backlight keys: the preset or the brightness.") },
+                    { category: "camera",     title: qsTr("Camera"),                    description: qsTr("The camera switch turned the camera on or off.") },
+                    { category: "fn-lock",    title: qsTr("Fn lock"),                   description: qsTr("Fn+Esc.") },
+                    { category: "key-lock",   title: qsTr("Touchpad and Windows key"),  description: qsTr("Their keys enabled or disabled them.") },
+                    { category: "logo",       title: qsTr("Logo light"),                description: qsTr("The key of the logo light.") },
+                    { category: "profile",    title: qsTr("Automatic profiles"),        description: qsTr("A profile loaded by the automatic switching.") },
+                    { category: "adapter",    title: qsTr("Low wattage power adapter"), description: qsTr("The performance of the notebook is limited.") },
+                    { category: "charger",    title: qsTr("Power adapter"),             description: qsTr("Connected or disconnected (the desktop usually tells it itself).") }
                 ]
 
                 // The same width of all columns
@@ -659,11 +680,11 @@ SettingsPage {
     Section {
         Layout.fillWidth: true
         Layout.columnSpan: page.columns
-        title: "Power Assistant"
+        title: qsTr("Power Assistant")
 
         SwitchRow {
-            title: "Show the power assistant"
-            description: "The bar under the pages of the home page tells what the settings really give and warns of conflicts, also of changes not applied yet."
+            title: qsTr("Show the power assistant")
+            description: qsTr("The bar under the pages tells what the settings really give and warns of conflicts, also of changes not applied yet.")
             checked: advisor.enabled
             onToggled: value => advisor.enabled = value
         }
@@ -678,8 +699,8 @@ SettingsPage {
 
         SwitchRow {
             visible: statistics.available
-            title: "Collect power statistics"
-            description: "The daemon samples the CPU power, temperature and throttling (and the NVIDIA GPU power while the application runs) and keeps the last 10 minutes in memory. The assistant compares them with the settings, the HW monitor shows its history right when it opens. The default is on."
+            title: qsTr("Collect power statistics")
+            description: qsTr("The daemon samples the CPU power, temperature and throttling (and the NVIDIA GPU power while the application runs) and keeps the last 10 minutes in memory. The assistant compares them with the settings, the HW monitor shows its history right when it opens. The default is on.")
             checked: statistics.value("enabled", statistics.revision) === true
             onToggled: value => advisor.setStatisticsEnabled(value)
         }
@@ -687,13 +708,13 @@ SettingsPage {
         // How often the daemon samples (saved by the daemon, a change starts the collection again)
         ChoiceRow {
             visible: statistics.available && statistics.value("enabled", statistics.revision) === true
-            title: "Sampling interval"
-            description: "How often the daemon takes a sample. Shorter catches shorter peaks with a little more work of the daemon; a change starts the collection again."
+            title: qsTr("Sampling interval")
+            description: qsTr("How often the daemon takes a sample. Shorter catches shorter peaks with a little more work of the daemon; a change starts the collection again.")
             choices: [
-                { text: "0.5 s", value: 500 },
-                { text: "1 s (default)", value: 1000 },
-                { text: "2 s", value: 2000 },
-                { text: "5 s", value: 5000 }
+                { text: qsTr("0.5 s"), value: 500 },
+                { text: qsTr("1 s (default)"), value: 1000 },
+                { text: qsTr("2 s"), value: 2000 },
+                { text: qsTr("5 s"), value: 5000 }
             ]
             value: statistics.value("sample_interval_ms", statistics.revision)
             onSelected: value => statistics.applyValues({ "sample_interval_ms": value })
@@ -708,11 +729,11 @@ SettingsPage {
 
         ChoiceRow {
             visible: statistics.available && statistics.value("enabled", statistics.revision) === true && hwMonitor.available
-            title: "History of the HW monitor"
-            description: "How long the daemon keeps the history of the charts of the HW monitor (a sample every second); the charts show it when the page opens."
+            title: qsTr("History of the HW monitor")
+            description: qsTr("How long the daemon keeps the history of the charts of the HW monitor (a sample every second); the charts show it when the page opens.")
             choices: [
-                { text: "10 min (default)", value: 10 },
-                { text: "30 min", value: 30 }
+                { text: qsTr("10 min (default)"), value: 10 },
+                { text: qsTr("30 min"), value: 30 }
             ]
             value: hwMonitor.value("history_minutes", hwMonitor.revision)
             onSelected: value => hwMonitor.applyValues({ "history_minutes": value })
@@ -721,14 +742,14 @@ SettingsPage {
         // How often the assistant reads the statistics (setting of the application)
         ChoiceRow {
             visible: statistics.available && statistics.value("enabled", statistics.revision) === true
-            title: "Refresh of the measured values"
-            description: "How often the power assistant reads the statistics of the daemon while the application runs."
+            title: qsTr("Refresh of the measured values")
+            description: qsTr("How often the power assistant reads the statistics of the daemon while the application runs.")
             choices: [
-                { text: "1 s", value: 1000 },
-                { text: "2 s", value: 2000 },
-                { text: "5 s (default)", value: 5000 },
-                { text: "10 s", value: 10000 },
-                { text: "30 s", value: 30000 }
+                { text: qsTr("1 s"), value: 1000 },
+                { text: qsTr("2 s"), value: 2000 },
+                { text: qsTr("5 s (default)"), value: 5000 },
+                { text: qsTr("10 s"), value: 10000 },
+                { text: qsTr("30 s"), value: 30000 }
             ]
             value: advisor.statisticsRefreshMs
             onSelected: value => advisor.statisticsRefreshMs = value
@@ -741,16 +762,16 @@ SettingsPage {
 
             Label {
                 Layout.fillWidth: true
-                text: "Collected " + Math.round(statistics.value("sample_count", statistics.revision) * (statistics.value("sample_interval_ms", statistics.revision) || 1000) / 1000) + " s of the last 10 minutes."
-                color: theme.disabledText
+                text: qsTr("Collected %1 s of the last 10 minutes.").arg(Math.round(statistics.value("sample_count", statistics.revision) * (statistics.value("sample_interval_ms", statistics.revision) || 1000) / 1000))
+                color: theme.subtext
                 wrapMode: Text.Wrap
             }
 
             ThemedButton {
-                text: "Reset Statistics"
+                text: qsTr("Reset Statistics")
                 onClicked: {
                     statistics.applyValues({ "reset": "all" })
-                    notifications.notify("Power Assistant", "The collected statistics were reset", "success")
+                    notifications.notify(qsTr("Power Assistant"), qsTr("The collected statistics were reset"), "success")
                 }
             }
         }
@@ -761,14 +782,14 @@ SettingsPage {
 
             Label {
                 Layout.fillWidth: true
-                text: advisor.ignoredCount > 0 ? advisor.ignoredCount + (advisor.ignoredCount === 1 ? " ignored finding is" : " ignored findings are") + " not shown."
-                                               : "No ignored findings."
-                color: theme.disabledText
+                text: advisor.ignoredCount > 0 ? qsTr("%1 ignored findings are not shown.").arg(advisor.ignoredCount)
+                                               : qsTr("No ignored findings.")
+                color: theme.subtext
                 wrapMode: Text.Wrap
             }
 
             ThemedButton {
-                text: "Show Ignored Again"
+                text: qsTr("Show Ignored Again")
                 enabled: advisor.ignoredCount > 0
                 onClicked: advisor.restoreIgnored()
             }
@@ -778,7 +799,7 @@ SettingsPage {
     Section {
         Layout.fillWidth: true
         Layout.columnSpan: page.columns
-        title: "Reset"
+        title: qsTr("Reset")
 
         RowLayout {
             Layout.fillWidth: true
@@ -786,15 +807,15 @@ SettingsPage {
 
             Label {
                 Layout.fillWidth: true
-                text: "Reset the settings of the application (theme, tray, logging), of the power assistant (on, no ignored findings, statistics collected every 1 s and read every 5 s) and of the daemon (apply the settings on start, save them on exit, no debug logging) to their defaults. The hardware settings and the saved profiles are not changed."
-                color: theme.disabledText
+                text: qsTr("Reset the settings of the application (theme, language, tray, logging), of the power assistant and of the daemon to their defaults. Hardware settings and saved profiles are not changed.")
+                color: theme.subtext
                 wrapMode: Text.Wrap
             }
 
             ThemedButton {
-                text: "Reset to Defaults"
-                onClicked: confirm.ask("Reset to Defaults", "Reset the settings of the application, of the power assistant and of the daemon to their default values?",
-                                       "Reset", true, () => {
+                text: qsTr("Reset to Defaults")
+                onClicked: confirm.ask(qsTr("Reset to Defaults"), qsTr("Reset the settings of the application, of the power assistant and of the daemon to their default values?"),
+                                       qsTr("Reset"), true, () => {
                     appSettings.resetToDefaults()
                     advisor.resetToDefaults()
 
@@ -803,8 +824,8 @@ SettingsPage {
                         page.sendDaemon({ "apply_settings_on_start": true, "save_settings_on_exit": true,
                                           "debug_logging": false, "trace_logging": false })
 
-                    notifications.notify("Settings", daemon.available ? "Settings reset to defaults"
-                                                                      : "Settings of the application reset to defaults\nThe daemon is not connected, its settings were not reset.",
+                    notifications.notify(qsTr("Settings"), daemon.available ? qsTr("Settings reset to defaults")
+                                                                            : qsTr("Settings of the application reset to defaults\nThe daemon is not connected, its settings were not reset."),
                                          daemon.available ? "success" : "warning")
                 })
             }

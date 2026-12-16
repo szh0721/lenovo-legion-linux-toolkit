@@ -16,11 +16,11 @@ Rectangle {
     readonly property string findingsText: {
         const parts = []
 
-        if (advisor.conflicts > 0) parts.push(advisor.conflicts + (advisor.conflicts === 1 ? " conflict" : " conflicts"))
-        if (advisor.warnings > 0)  parts.push(advisor.warnings + (advisor.warnings === 1 ? " warning" : " warnings"))
-        if (advisor.infos > 0)     parts.push(advisor.infos + (advisor.infos === 1 ? " note" : " notes"))
+        if (advisor.conflicts > 0) parts.push(advisor.conflicts === 1 ? qsTr("1 conflict") : qsTr("%1 conflicts").arg(advisor.conflicts))
+        if (advisor.warnings > 0)  parts.push(advisor.warnings === 1 ? qsTr("1 warning") : qsTr("%1 warnings").arg(advisor.warnings))
+        if (advisor.infos > 0)     parts.push(advisor.infos === 1 ? qsTr("1 note") : qsTr("%1 notes").arg(advisor.infos))
 
-        return parts.length > 0 ? parts.join(" · ") : "No problems"
+        return parts.length > 0 ? parts.join(" · ") : qsTr("No problems")
     }
 
     visible: advisor.enabled
@@ -60,7 +60,7 @@ Rectangle {
         }
 
         Label {
-            text: "Power assistant"
+            text: qsTr("Power assistant")
             font.bold: true
             color: hover.hovered ? theme.itemHoverText : theme.text
         }

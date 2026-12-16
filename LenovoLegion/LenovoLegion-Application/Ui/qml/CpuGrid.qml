@@ -16,7 +16,7 @@ Section {
     property DataSource topology    // CPU_TOPOLOGY
     property DataSource smt         // CPU_SMT
 
-    title: "Cores, Governor & Energy Performance Preference"
+    title: qsTr("Cores, Governor & Energy Performance Preference")
     applyBar: true
     stretchContent: true
 
@@ -334,7 +334,12 @@ Section {
                         id: pillLabel
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
-                        text: pill.modelData === "ALL" ? "All Threads" : pill.modelData
+                        text: pill.modelData === "ALL" ? qsTr("All Threads")
+                            : pill.modelData === "Performance" ? qsTr("Performance")
+                            : pill.modelData === "Efficiency" ? qsTr("Efficiency")
+                            : pill.modelData === "Enabled" ? qsTr("Enabled")
+                            : pill.modelData === "Disabled" ? qsTr("Disabled")
+                            : pill.modelData
                         font.bold: pill.active
                         font.pixelSize: theme.fontPixelSize - 1
                         color: pill.active ? theme.text : theme.subtext
@@ -395,7 +400,7 @@ Section {
                 spacing: 8
 
                 Label {
-                    text: "Threads"
+                    text: qsTr("Threads")
                     color: theme.subtext
                 }
 
@@ -403,19 +408,19 @@ Section {
                     id: onlineCombo
 
                     implicitWidth: 132
-                    model: ["Enabled", "Disabled"]
-                    currentIndex: count > 0 ? find(grid.shownOnline) : -1
-                    displayText: currentIndex >= 0 ? currentText : grid.shownOnline === "None" ? "No threads" : "Mixed"
+                    model: [qsTr("Enabled"), qsTr("Disabled")]
+                    currentIndex: grid.shownOnline === "Enabled" ? 0 : grid.shownOnline === "Disabled" ? 1 : -1
+                    displayText: currentIndex >= 0 ? currentText : grid.shownOnline === "None" ? qsTr("No threads") : qsTr("Mixed")
                     enabled: grid.shownOnline !== "None"
                     onActivated: index => {
                         grid.setOnline(index === 0)
-                        currentIndex = Qt.binding(() => onlineCombo.count > 0 ? onlineCombo.find(grid.shownOnline) : -1)
+                        currentIndex = Qt.binding(() => grid.shownOnline === "Enabled" ? 0 : grid.shownOnline === "Disabled" ? 1 : -1)
                     }
 
                     ThemedToolTip {
                         visible: parent.hovered
                         delay: 450
-                        text: "Enable or disable all threads in the active filter (CPU 0 stays online)."
+                        text: qsTr("Enable or disable all threads in the active filter (CPU 0 stays online).")
                     }
                 }
             }
@@ -424,7 +429,7 @@ Section {
                 spacing: 8
 
                 Label {
-                    text: "Governor"
+                    text: qsTr("Governor")
                     color: theme.subtext
                 }
 
@@ -436,7 +441,7 @@ Section {
                     implicitWidth: 164
                     model: governors
                     currentIndex: governors.indexOf(grid.shownGovernor)
-                    displayText: grid.shownGovernor !== "" ? grid.shownGovernor : governors.length > 0 ? "Mixed" : ""
+                    displayText: grid.shownGovernor !== "" ? grid.shownGovernor : governors.length > 0 ? qsTr("Mixed") : ""
                     onModelChanged: currentIndex = Qt.binding(() => governorCombo.governors.indexOf(grid.shownGovernor))
                     onActivated: index => {
                         grid.setGovernor(textAt(index))
@@ -456,7 +461,7 @@ Section {
                 spacing: 8
 
                 Label {
-                    text: "EPP"
+                    text: qsTr("EPP")
                     color: theme.subtext
                 }
 
@@ -467,8 +472,8 @@ Section {
                     model: grid.availableEpps
                     enabled: grid.shownEppEditable
                     currentIndex: grid.availableEpps.indexOf(grid.shownEpp)
-                    displayText: !enabled ? "performance (locked)"
-                               : grid.shownEpp !== "" ? grid.shownEpp : "Mixed"
+                    displayText: !enabled ? qsTr("performance (locked)")
+                               : grid.shownEpp !== "" ? grid.shownEpp : qsTr("Mixed")
                     onModelChanged: currentIndex = Qt.binding(() => grid.availableEpps.indexOf(grid.shownEpp))
                     onActivated: index => {
                         grid.setEpp(textAt(index))
@@ -479,8 +484,8 @@ Section {
                         visible: parent.hovered
                         delay: 450
                         text: !eppCombo.enabled
-                            ? "All shown threads use the performance governor, which locks EPP to performance. Switch Governor to powersave first."
-                            : "Batch Energy Performance Preference for shown threads (threads using performance governor remain locked to performance)."
+                            ? qsTr("All shown threads use the performance governor, which locks EPP to performance. Switch Governor to powersave first.")
+                            : qsTr("Batch Energy Performance Preference for shown threads (threads using performance governor remain locked to performance).")
                     }
                 }
             }
@@ -540,11 +545,11 @@ Section {
 
     function groupName(kind, count) {
         if (kind.startsWith("C"))
-            return "CCD " + (Number(kind.slice(1)) + 1) + " · " + count + " threads"
+            return qsTr("CCD %1 · %2 threads").arg(Number(kind.slice(1)) + 1).arg(count)
         switch (kind) {
-        case "P": return (hybrid ? "Performance" : "Enabled") + " (" + count + ")"
-        case "E": return "Efficiency (" + count + ")"
-        default:  return "Disabled (" + count + ")"
+        case "P": return (hybrid ? qsTr("Performance") : qsTr("Enabled")) + " (" + count + ")"
+        case "E": return qsTr("Efficiency") + " (" + count + ")"
+        default:  return qsTr("Disabled") + " (" + count + ")"
         }
     }
 
@@ -612,8 +617,8 @@ Section {
                            || (eppField !== null && eppField.modified)
                     badgeText: hasPrefcore ? (topPrefcore ? "★ " + prefcoreRank : String(prefcoreRank)) : ""
                     badgeHighlight: topPrefcore
-                    subtitle: kind === "D" ? "Disabled"
-                            : "Core " + coreId + (grid.multiDie ? " · CCD " + (Number(kind.slice(1)) + 1) : "")
+                    subtitle: kind === "D" ? qsTr("Disabled")
+                            : qsTr("Core %1").arg(coreId) + (grid.multiDie ? " · CCD " + (Number(kind.slice(1)) + 1) : "")
                     details: grid.threadDetails(index)
 
                     headerContent: ThemedSwitch {

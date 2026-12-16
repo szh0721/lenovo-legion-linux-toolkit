@@ -14,7 +14,7 @@ RowLayout {
     //  apply (default): button, values are sent immediately (Default of the widget pages)
     //  apply: false:    item of the "Preset" combo box, values are filled in and sent by Apply (offsets of the widget pages)
     property var        presets: []
-    property string     presetLabel: "Preset"   // label of the preset combo box (texts of the widget pages)
+    property string     presetLabel: qsTr("Preset")   // label of the preset combo box (texts of the widget pages)
     property bool       showApply: true         // Cancel/Apply (hidden on a page with the change bar, SettingsPage)
 
     readonly property var applyPresets: presets.filter(preset => preset.apply !== false)
@@ -130,7 +130,7 @@ RowLayout {
 
     ThemedButton {
         visible: bar.showApply
-        text: "Cancel"
+        text: qsTr("Cancel")
         enabled: bar.source !== null && bar.source.dirty
         onClicked: bar.source.cancel()
     }
@@ -138,7 +138,7 @@ RowLayout {
     ThemedButton {
         visible: bar.showApply
         primary: true
-        text: "Apply"
+        text: qsTr("Apply")
         enabled: bar.source !== null && bar.source.dirty
         onClicked: bar.source.apply()
     }

@@ -10,7 +10,7 @@ Popup {
 
     property string title
     property string text
-    property string confirmText: "OK"
+    property string confirmText: qsTr("OK")
     property bool   destructive: false
     property var    callback: null
 
@@ -92,7 +92,7 @@ Popup {
             }
 
             ThemedButton {
-                text: "Cancel"
+                text: qsTr("Cancel")
                 onClicked: dialog.close()
             }
 

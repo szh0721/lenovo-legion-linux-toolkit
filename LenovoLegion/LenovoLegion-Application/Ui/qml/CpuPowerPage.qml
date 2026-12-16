@@ -7,14 +7,14 @@ import QtQuick.Layouts
 import LenovoLegion.Ui 1.0
 
 SettingsPage {
-    title: "CPU Power"
+    title: qsTr("CPU Power")
 
     // Groups next to each other on a wide page
     columnWidth: 540
 
     // All fields of the message by the annotations in CPUOptions.proto
     AutoSection {
-        title: "CPU Power State Control"
+        title: qsTr("CPU Power State Control")
         dataType: "CPU_PSTATE"
         applyBar: true
         hideWhenAbsent: true
@@ -24,7 +24,7 @@ SettingsPage {
     Section {
         id: amdPStateSection
 
-        title: "AMD P-State"
+        title: qsTr("AMD P-State")
         applyBar: true
         hideWhenAbsent: true
         source: DataSource {
@@ -56,7 +56,7 @@ SettingsPage {
 
                 Label {
                     Layout.fillWidth: true
-                    text: "Per-CPU / per-CCD EPP values are active. Changing EPP here will apply uniformly to all non-performance threads."
+                    text: qsTr("Per-CPU / per-CCD EPP values are active. Changing EPP here will apply uniformly to all non-performance threads.")
                     font.pixelSize: theme.fontPixelSize - 1
                     color: theme.subtext
                     wrapMode: Text.Wrap
@@ -78,7 +78,7 @@ SettingsPage {
     // Order of the planes and presets (mV) the same as OffsetsControl::CPU_VOLTAGE_PRESETS
     // Intel uncore frequency (ring bus, L3 cache, memory controller), hidden without intel_uncore_frequency
     AutoSection {
-        title: "Uncore Frequency"
+        title: qsTr("Uncore Frequency")
         dataType: "CPU_UNCORE"
         applyBar: true
         hideWhenAbsent: true
@@ -86,7 +86,7 @@ SettingsPage {
 
     // Intel TCC offset (throttling temperature), hidden without the processor thermal device
     AutoSection {
-        title: "Temperature Limit (TCC)"
+        title: qsTr("Temperature Limit (TCC)")
         dataType: "CPU_TCC"
         applyBar: true
         hideWhenAbsent: true
@@ -100,12 +100,12 @@ SettingsPage {
     }
 
     Section {
-        title: "CPU Voltage"
+        title: qsTr("CPU Voltage")
         // Hidden on another CPU than Intel, on Intel the reason is shown (e.g. the kernel module is not loaded)
         readonly property var vendor: cpuInfo.value("vendor_code", cpuInfo.revision)
 
         visible: !vendor || vendor === "0000"
-        presetLabel: "Preset undervolting configuration"
+        presetLabel: qsTr("Preset undervolting configuration")
         applyBar: true
         source: DataSource {
             id: voltage
@@ -120,11 +120,11 @@ SettingsPage {
         Field { source: voltage; path: "analogio.offset" }
 
         presets: [
-            { text: "None",         apply: false, values: {} },
-            { text: "Conservative", apply: false, values: { "cpu.offset": -30,  "uncore.offset": 0,    "cache.offset": -30,  "gpu.offset": 0,    "analogio.offset": 0 } },
-            { text: "Moderate",     apply: false, values: { "cpu.offset": -50,  "uncore.offset": 0,    "cache.offset": -50,  "gpu.offset": 0,    "analogio.offset": 0 } },
-            { text: "Aggressive",   apply: false, values: { "cpu.offset": -70,  "uncore.offset": 0,    "cache.offset": -70,  "gpu.offset": 0,    "analogio.offset": 0 } },
-            { text: "Reset",        apply: false, values: { "cpu.offset": 0,    "uncore.offset": 0,    "cache.offset": 0,    "gpu.offset": 0,    "analogio.offset": 0 } }
+            { text: qsTr("None"),         apply: false, values: {} },
+            { text: qsTr("Conservative"), apply: false, values: { "cpu.offset": -30,  "uncore.offset": 0,    "cache.offset": -30,  "gpu.offset": 0,    "analogio.offset": 0 } },
+            { text: qsTr("Moderate"),     apply: false, values: { "cpu.offset": -50,  "uncore.offset": 0,    "cache.offset": -50,  "gpu.offset": 0,    "analogio.offset": 0 } },
+            { text: qsTr("Aggressive"),   apply: false, values: { "cpu.offset": -70,  "uncore.offset": 0,    "cache.offset": -70,  "gpu.offset": 0,    "analogio.offset": 0 } },
+            { text: qsTr("Reset"),        apply: false, values: { "cpu.offset": 0,    "uncore.offset": 0,    "cache.offset": 0,    "gpu.offset": 0,    "analogio.offset": 0 } }
         ]
     }
 }
