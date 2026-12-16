@@ -71,7 +71,8 @@ public:
         AppTraceLogging,
         SaveSettingsOnDaemonExit,
         DaemonDebugLogging,
-        StylesheetTheme
+        StylesheetTheme,
+        Language
     };
     Q_ENUM(SettingType)
 
@@ -97,6 +98,7 @@ public:
     ApplicationSettings& loadSaveSettingsOnDaemonExit(bool& value);
     ApplicationSettings& loadDaemonDebugLogging(bool& value);
     ApplicationSettings& loadStylesheetTheme(ThemeType& value);
+    ApplicationSettings& loadLanguage(QString& value);
 
     // Save settings
     ApplicationSettings& saveStartMinimized(bool value);
@@ -106,6 +108,7 @@ public:
     ApplicationSettings& saveSaveSettingsOnDaemonExit(bool value);
     ApplicationSettings& saveDaemonDebugLogging(bool value);
     ApplicationSettings& saveStylesheetTheme(ThemeType value);
+    ApplicationSettings& saveLanguage(const QString& value);
 
     // Reset to defaults
     void resetToDefaults();
@@ -113,6 +116,7 @@ public:
 signals:
     void settingChanged(LenovoLegionGui::ApplicationSettings::SettingType setting, bool value);
     void themeChanged(LenovoLegionGui::ApplicationSettings::ThemeType theme);
+    void languageChanged(const QString& language);
 };
 
 

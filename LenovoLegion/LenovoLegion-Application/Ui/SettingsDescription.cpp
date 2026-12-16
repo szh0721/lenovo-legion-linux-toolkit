@@ -6,6 +6,7 @@
  *   Jaroslav Bolek <jaroslav.bolek@gmail.com>
  */
 #include "SettingsDescription.h"
+#include "Translator.h"
 
 #include "../LenovoLegion-PrepareBuild/UiOptions.pb.h"
 
@@ -89,7 +90,7 @@ QString label(const Parents& parents,const FieldDescriptor* leaf)
 {
     const QString text = inherited(parents,leaf,[](const legion::ui::FieldUi& options) { return options.label(); });
 
-    return text.isEmpty() ? prettyName(leaf) : text;
+    return text.isEmpty() ? prettyName(leaf) : Translator::trProto(text);
 }
 
 /*
@@ -112,7 +113,9 @@ QString value(const Message& message,const FieldDescriptor* field,const Parents&
     switch(field->cpp_type())
     {
     case FieldDescriptor::CPPTYPE_BOOL:
-        return (repeated ? reflection->GetRepeatedBool(message,field,index) : reflection->GetBool(message,field)) ? "on" : "off";
+        return (repeated ? reflection->GetRepeatedBool(message,field,index) : reflection->GetBool(message,field))
+             ? Translator::trProto(QStringLiteral("on"))
+             : Translator::trProto(QStringLiteral("off"));
     case FieldDescriptor::CPPTYPE_INT32:
         return number(repeated ? reflection->GetRepeatedInt32(message,field,index) : reflection->GetInt32(message,field));
     case FieldDescriptor::CPPTYPE_INT64:
@@ -139,7 +142,7 @@ QString value(const Message& message,const FieldDescriptor* field,const Parents&
 
         const std::string text = enumValue->options().GetExtension(legion::ui::value_label);
 
-        return text.empty() ? enumName(enumValue) : QString::fromStdString(text);
+        return text.empty() ? enumName(enumValue) : Translator::trProto(text);
     }
     default:
         return {};

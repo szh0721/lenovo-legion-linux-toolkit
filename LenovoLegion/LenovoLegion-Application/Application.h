@@ -17,6 +17,8 @@
 
 #include <memory>
 
+class QAction;
+
 namespace LenovoLegionGui {
 
 class DataProviderManager;
@@ -63,12 +65,16 @@ private:
     void applyDebugLogging(bool enable);
     void applyTraceLogging(bool enable);
     void applyLogging(bool enableDebug, bool enableTrace);
+    void updateTrayTexts();
 
     DataProviderManager    *m_dataProviderManager;
 
     std::unique_ptr<MainWindow>          m_mainWindow;
 
     QSystemTrayIcon        *m_trayIcon;
+    QAction                *m_trayShowAction  = nullptr;
+    QAction                *m_trayAboutAction = nullptr;
+    QAction                *m_trayQuitAction  = nullptr;
 };
 
 

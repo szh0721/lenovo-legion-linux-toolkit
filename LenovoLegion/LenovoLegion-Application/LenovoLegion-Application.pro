@@ -3,7 +3,7 @@ TARGET = $${APPLICATION_NAME}
 
 QT       += core gui widgets network qml quick quickwidgets quickcontrols2 concurrent
 
-CONFIG += c++20 link_pkgconfig
+CONFIG += c++20 link_pkgconfig lrelease embed_translations
 PKGCONFIG += protobuf
 
 DESTDIR = $${DESTINATION_BIN_PATH}
@@ -80,7 +80,8 @@ SOURCES += \
         Ui/PageSources.cpp \
         Ui/Reflection.cpp \
         Ui/SettingsDescription.cpp \
-        Ui/Theme.cpp
+        Ui/Theme.cpp \
+        Ui/Translator.cpp
 
 HEADERS += \
         Ui/Advisor/Advisor.h \
@@ -104,7 +105,11 @@ HEADERS += \
         Ui/PageSources.h \
         Ui/Reflection.h \
         Ui/SettingsDescription.h \
-        Ui/Theme.h
+        Ui/Theme.h \
+        Ui/Translator.h
+
+TRANSLATIONS += \
+        Ui/translations/lenovolegion_zh_CN.ts
 
 RESOURCES += \
         Ui/Ui.qrc

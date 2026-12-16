@@ -7,6 +7,7 @@
  */
 #include "FieldModel.h"
 #include "DataSource.h"
+#include "Translator.h"
 
 #include <google/protobuf/descriptor.h>
 
@@ -34,6 +35,7 @@ FieldModel::FieldModel(DataSource &source, const QString &path, std::vector<cons
     m_fields(std::move(fields))
 {
     connect(&m_source,&DataSource::messageChanged,this,&FieldModel::changed);
+    connect(Translator::instance(),&Translator::languageChanged,this,&FieldModel::changed);
 }
 
 QVariant FieldModel::value() const
@@ -115,7 +117,7 @@ QString FieldModel::label() const
 {
     const QString label = inherited([](const legion::ui::FieldUi& ui) { return ui.label(); }).value;
 
-    return label.isEmpty() ? toQString(m_fields.back()->name()) : label;
+    return label.isEmpty() ? toQString(m_fields.back()->name()) : Translator::trProto(label);
 }
 
 QString FieldModel::unit() const
@@ -125,12 +127,12 @@ QString FieldModel::unit() const
 
 QString FieldModel::hint() const
 {
-    return inherited([](const legion::ui::FieldUi& ui) { return ui.hint(); }).value;
+    return Translator::trProto(inherited([](const legion::ui::FieldUi& ui) { return ui.hint(); }).value);
 }
 
 QString FieldModel::tooltip() const
 {
-    return inherited([](const legion::ui::FieldUi& ui) { return ui.tooltip(); }).value;
+    return Translator::trProto(inherited([](const legion::ui::FieldUi& ui) { return ui.tooltip(); }).value);
 }
 
 QString FieldModel::widget() const
@@ -206,7 +208,7 @@ QVariantList FieldModel::choices() const
         const std::string tooltip = value->options().GetExtension(legion::ui::value_tooltip);
 
         QVariantMap choice{
-            {"text",  label.empty() ? toQString(value->name()) : QString::fromStdString(label)},
+            {"text",  label.empty() ? toQString(value->name()) : Translator::trProto(label)},
             {"value", value->number()}
         };
 
@@ -217,7 +219,7 @@ QVariantList FieldModel::choices() const
 
         if(!tooltip.empty())
         {
-            choice.insert("tooltip",QString::fromStdString(tooltip));
+            choice.insert("tooltip",Translator::trProto(tooltip));
         }
 
         return choice;

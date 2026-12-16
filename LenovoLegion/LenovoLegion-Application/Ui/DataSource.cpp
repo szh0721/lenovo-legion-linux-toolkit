@@ -8,6 +8,7 @@
 #include "DataSource.h"
 #include "FieldModel.h"
 #include "Reflection.h"
+#include "Translator.h"
 
 #include "../DataProvider.h"
 
@@ -680,7 +681,7 @@ void DataSource::parse(const QByteArray &data)
     {
         const auto fields    = Reflection::resolve(m_message->GetDescriptor(),m_availableFrom);
         const bool available = !fields.empty() && Reflection::has(*m_message,fields);
-        const QString reason = m_unavailableReason.isEmpty() ? QString("The hardware is not available") : m_unavailableReason;
+        const QString reason = m_unavailableReason.isEmpty() ? Translator::trProto(QStringLiteral("The hardware is not available")) : Translator::trProto(m_unavailableReason);
 
         QString error = m_lastError;
 

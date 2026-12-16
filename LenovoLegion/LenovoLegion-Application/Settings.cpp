@@ -146,6 +146,12 @@ ApplicationSettings& ApplicationSettings::loadStylesheetTheme(ThemeType& value)
     return *this;
 }
 
+ApplicationSettings& ApplicationSettings::loadLanguage(QString& value)
+{
+    value = m_settings.value("Language", QStringLiteral("system")).toString();
+    return *this;
+}
+
 ApplicationSettings& ApplicationSettings::saveStartMinimized(bool value)
 {
     m_settings.setValue("StartMinimized", value);
@@ -195,6 +201,13 @@ ApplicationSettings& ApplicationSettings::saveStylesheetTheme(ThemeType value)
     return *this;
 }
 
+ApplicationSettings& ApplicationSettings::saveLanguage(const QString& value)
+{
+    m_settings.setValue("Language", value);
+    emit languageChanged(value);
+    return *this;
+}
+
 void ApplicationSettings::resetToDefaults()
 {
     saveStartMinimized(false)
@@ -203,7 +216,8 @@ void ApplicationSettings::resetToDefaults()
         .saveAppTraceLogging(false)
         .saveSaveSettingsOnDaemonExit(true)
         .saveDaemonDebugLogging(false)
-        .saveStylesheetTheme(ThemeType::FluentDarkTheme);
+        .saveStylesheetTheme(ThemeType::FluentDarkTheme)
+        .saveLanguage(QStringLiteral("system"));
 }
 
 }

@@ -20,6 +20,7 @@
 #include "Ui/PageSources.h"
 #include "Ui/Reflection.h"
 #include "Ui/Theme.h"
+#include "Ui/Translator.h"
 
 #include <Core/Application.h>
 #include <Core/LoggerHolder.h>
@@ -41,7 +42,7 @@ MainWindow::MainWindow(DataProviderManager &dataProviderManager, QWidget *parent
     m_view(nullptr),
     m_appState(nullptr)
 {
-    setWindowTitle("Lenovo Legion Linux Toolkit");
+    setWindowTitle(tr("Lenovo Legion Linux Toolkit"));
     setWindowIcon(QIcon(":/images/icons/LenovoLegionIco.png"));
     resize(1483,961);
 
@@ -77,10 +78,19 @@ MainWindow::MainWindow(DataProviderManager &dataProviderManager, QWidget *parent
                               m_view);
 
     m_view->rootContext()->setContextProperty("theme",theme);
+    m_view->rootContext()->setContextProperty("translator",Translator::instance());
     m_view->rootContext()->setContextProperty("appSettings",new AppSettings(m_view));
     m_view->rootContext()->setContextProperty("appState",m_appState);
     m_view->rootContext()->setContextProperty("advisor",new Advisor::Advisor(m_view));
     m_view->rootContext()->setContextProperty("diagnostics",new DiagnosticsExport(m_dataProviderManager.dataProvider(),m_view));
+
+    connect(Translator::instance(), &Translator::languageChanged, this, [this]() {
+        setWindowTitle(tr("Lenovo Legion Linux Toolkit"));
+        if(m_view && m_view->engine())
+        {
+            m_view->engine()->retranslate();
+        }
+    });
 
     connect(m_view,&QQuickWidget::statusChanged,this,[this](QQuickWidget::Status status) {
         if(status == QQuickWidget::Error)

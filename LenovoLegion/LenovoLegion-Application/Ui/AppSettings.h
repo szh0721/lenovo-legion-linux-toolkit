@@ -32,7 +32,9 @@ class AppSettings : public QObject
     Q_PROPERTY(bool desktopNotifications READ desktopNotifications WRITE setDesktopNotifications NOTIFY changed)
 
     // ApplicationSettings::ThemeType: 0 no theme, 1 white, 2 gray, 3 dark, 4 fluent dark
-    Q_PROPERTY(int  theme          READ theme          WRITE setTheme          NOTIFY changed)
+    Q_PROPERTY(int     theme       READ theme       WRITE setTheme       NOTIFY changed)
+    // Language setting: "system", "zh_CN", "en"
+    Q_PROPERTY(QString language    READ language    WRITE setLanguage    NOTIFY changed)
 
 public:
 
@@ -42,14 +44,16 @@ public:
     bool minimizeToTray() const;
     bool debugLogging() const;
     bool traceLogging() const;
-    int  theme() const;
-    bool desktopNotifications() const;
+    int     theme() const;
+    QString language() const;
+    bool    desktopNotifications() const;
 
     void setStartMinimized(bool value);
     void setMinimizeToTray(bool value);
     void setDebugLogging(bool value);
     void setTraceLogging(bool value);
     void setTheme(int value);
+    void setLanguage(const QString& value);
     void setDesktopNotifications(bool value);
 
     /*

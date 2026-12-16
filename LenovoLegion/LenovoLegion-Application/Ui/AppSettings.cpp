@@ -31,6 +31,7 @@ AppSettings::AppSettings(QObject *parent) :
      */
     connect(ApplicationSettings::instance(),&ApplicationSettings::settingChanged,this,&AppSettings::changed);
     connect(ApplicationSettings::instance(),&ApplicationSettings::themeChanged,this,&AppSettings::changed);
+    connect(ApplicationSettings::instance(),&ApplicationSettings::languageChanged,this,&AppSettings::changed);
 }
 
 bool AppSettings::startMinimized() const
@@ -66,6 +67,13 @@ int AppSettings::theme() const
     ApplicationSettings::ThemeType value = ApplicationSettings::ThemeType::FluentDarkTheme;
     ApplicationSettings::instance()->loadStylesheetTheme(value);
     return static_cast<int>(value);
+}
+
+QString AppSettings::language() const
+{
+    QString value = QStringLiteral("system");
+    ApplicationSettings::instance()->loadLanguage(value);
+    return value;
 }
 
 namespace {
@@ -203,6 +211,20 @@ void AppSettings::setTheme(int value)
     if(value != theme())
     {
         ApplicationSettings::instance()->saveStylesheetTheme(static_cast<ApplicationSettings::ThemeType>(value));
+    }
+}
+
+void AppSettings::setLanguage(const QString &value)
+{
+    if(value != QLatin1String("system") && value != QLatin1String("zh_CN") && value != QLatin1String("en"))
+    {
+        LOG_W(QString("Invalid language ").append(value).append(", ignored"));
+        return;
+    }
+
+    if(value != language())
+    {
+        ApplicationSettings::instance()->saveLanguage(value);
     }
 }
 

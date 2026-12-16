@@ -11,11 +11,13 @@
 #include "ProtocolProcessor.h"
 #include "ProtocolProcessorNotifier.h"
 #include "Settings.h"
+#include "Ui/Translator.h"
 
 #include <Core/LoggerHolder.h>
 #include <Core/Application.h>
 
 
+#include <QAction>
 #include <QDir>
 #include <QMessageBox>
 #include <QMenu>
@@ -58,6 +60,13 @@ void Application::appInitImpl(std::unique_ptr<ApplicationModulesHandler_T>)
 
 
     /*
+     * Load initial UI language before creating MainWindow
+     */
+    QString language;
+    ApplicationSettings::instance()->loadLanguage(language);
+    Translator::instance()->applyLanguage(language);
+
+    /*
      * Init Gui
      */
     m_mainWindow  = std::make_unique<MainWindow>(*m_dataProviderManager);
@@ -67,12 +76,12 @@ void Application::appInitImpl(std::unique_ptr<ApplicationModulesHandler_T>)
      * Init tray icon
      */
     m_trayIcon->setIcon(QIcon(":/images/icons/LenovoLegionIco.png"));
-    m_trayIcon->setToolTip("Lenovo Legion control application");
     m_trayIcon->setContextMenu(new QMenu(m_mainWindow.get()));
-    m_trayIcon->contextMenu()->addAction("Lenovo Legion", m_mainWindow.get(), &MainWindow::show);
+    m_trayShowAction  = m_trayIcon->contextMenu()->addAction(QString(), m_mainWindow.get(), &MainWindow::show);
     m_trayIcon->contextMenu()->addSeparator();
-    m_trayIcon->contextMenu()->addAction("About", m_mainWindow.get(), &MainWindow::showAbout);
-    m_trayIcon->contextMenu()->addAction("Quit", this, &Application::onExitActionTriggered);
+    m_trayAboutAction = m_trayIcon->contextMenu()->addAction(QString(), m_mainWindow.get(), &MainWindow::showAbout);
+    m_trayQuitAction  = m_trayIcon->contextMenu()->addAction(QString(), this, &Application::onExitActionTriggered);
+    updateTrayTexts();
 
 
     connect(m_trayIcon, &QSystemTrayIcon::activated, this, &Application::trayIconActivated);
@@ -82,6 +91,10 @@ void Application::appInitImpl(std::unique_ptr<ApplicationModulesHandler_T>)
      */
     connect(ApplicationSettings::instance(), &ApplicationSettings::settingChanged,
             this, &Application::onSettingChanged);
+    connect(ApplicationSettings::instance(), &ApplicationSettings::languageChanged,
+            Translator::instance(), &Translator::applyLanguage);
+    connect(Translator::instance(), &Translator::languageChanged,
+            this, &Application::updateTrayTexts);
 
 
     
@@ -99,9 +112,16 @@ void Application::appStopImpl() noexcept
      */
     disconnect(ApplicationSettings::instance(), &ApplicationSettings::settingChanged,
                this, &Application::onSettingChanged);
+    disconnect(ApplicationSettings::instance(), &ApplicationSettings::languageChanged,
+               Translator::instance(), &Translator::applyLanguage);
+    disconnect(Translator::instance(), &Translator::languageChanged,
+               this, &Application::updateTrayTexts);
     
     m_trayIcon->setVisible(false);
     m_trayIcon->contextMenu()->clear();
+    m_trayShowAction  = nullptr;
+    m_trayAboutAction = nullptr;
+    m_trayQuitAction  = nullptr;
 
     /*
      * Context menu is a child of the main window, detach it before the window is destroyed
@@ -199,6 +219,26 @@ void Application::applyTraceLogging(bool enable)
     bool debugLogging = false;
     ApplicationSettings::instance()->loadAppDebugLogging(debugLogging);
     applyLogging(debugLogging, enable);
+}
+
+void Application::updateTrayTexts()
+{
+    if(m_trayIcon)
+    {
+        m_trayIcon->setToolTip(tr("Lenovo Legion Linux Toolkit"));
+    }
+    if(m_trayShowAction)
+    {
+        m_trayShowAction->setText(tr("Open Lenovo Legion Toolkit"));
+    }
+    if(m_trayAboutAction)
+    {
+        m_trayAboutAction->setText(tr("About"));
+    }
+    if(m_trayQuitAction)
+    {
+        m_trayQuitAction->setText(tr("Quit"));
+    }
 }
 
 void Application::applyLogging(bool enableDebug, bool enableTrace)
