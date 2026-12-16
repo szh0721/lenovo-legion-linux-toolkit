@@ -66,6 +66,7 @@ protected:
 
             if(storage.contains(arrayKey(ARRAY,i,"online")))   cpux->set_cpu_online(storage.value(arrayKey(ARRAY,i,"online")).toBool());
             if(storage.contains(arrayKey(ARRAY,i,"governor"))) cpux->set_governor(storage.value(arrayKey(ARRAY,i,"governor")).toString().toStdString());
+            if(storage.contains(arrayKey(ARRAY,i,"epp")))      cpux->set_energy_performance_preference(storage.value(arrayKey(ARRAY,i,"epp")).toString().toStdString());
         }
 
         return serialize(options);
@@ -77,8 +78,10 @@ protected:
 
         for(int i = 0; i < options.cpus().size(); ++i)
         {
-            if(options.cpus().at(i).has_cpu_online()) storage.setValue(arrayKey(ARRAY,i,"online"),   options.cpus().at(i).cpu_online());
-            if(options.cpus().at(i).has_governor())   storage.setValue(arrayKey(ARRAY,i,"governor"), QString::fromStdString(std::string(options.cpus().at(i).governor())));
+            if(options.cpus().at(i).has_cpu_online())                    storage.setValue(arrayKey(ARRAY,i,"online"),   options.cpus().at(i).cpu_online());
+            if(options.cpus().at(i).has_governor())                      storage.setValue(arrayKey(ARRAY,i,"governor"), QString::fromStdString(std::string(options.cpus().at(i).governor())));
+            if(options.cpus().at(i).has_energy_performance_preference()) storage.setValue(arrayKey(ARRAY,i,"epp"),      QString::fromStdString(std::string(options.cpus().at(i).energy_performance_preference())));
+            else                                                         storage.remove(arrayKey(ARRAY,i,"epp"));
         }
 
         if(options.cpus().size() > 0)

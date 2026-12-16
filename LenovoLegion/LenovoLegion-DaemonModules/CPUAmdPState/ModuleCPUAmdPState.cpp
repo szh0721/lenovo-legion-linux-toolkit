@@ -70,6 +70,7 @@ protected:
         if (pstate.has_status())                        storage.setValue("status", QString::fromStdString(std::string(pstate.status())));
         if (pstate.has_boost())                         storage.setValue("boost", pstate.boost());
         if (pstate.has_energy_performance_preference()) storage.setValue("epp", QString::fromStdString(std::string(pstate.energy_performance_preference())));
+        else                                            storage.remove("epp");
     }
 };
 

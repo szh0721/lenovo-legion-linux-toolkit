@@ -186,11 +186,21 @@ QByteArray SysFsDataProviderCPUAmdPState::settableData(const QByteArray &data, O
 void SysFsDataProviderCPUAmdPState::settable(legion::messages::CPUAmdPState &pstate, Origin origin) const
 {
     /*
+     * When non-performance policies have heterogeneous per-CPU EPP values (persisted by CPUOptions),
+     * omit saving a single global EPP so restoring CPUAmdPState does not overwrite per-CPU EPP.
+     */
+    if(origin == Origin::STATE && pstate.epp_mixed())
+    {
+        pstate.clear_energy_performance_preference();
+    }
+
+    /*
      * Read-only values; the EPP is checked when it is written (its values depend on the mode set before it)
      */
     pstate.clear_settable_statuses();
     pstate.clear_available_energy_performance_preferences();
     pstate.clear_epp_fixed();
+    pstate.clear_epp_mixed();
     pstate.clear_prefcore();
 
     if(!m_sysFsDriverManager->isLoaded(SysFsDriverCPUAmdPState::DRIVER_NAME))
@@ -251,29 +261,47 @@ legion::messages::CPUAmdPState SysFsDataProviderCPUAmdPState::read() const
 
     if(!amd.m_epp.empty())
     {
-        std::filesystem::path eppPath = amd.m_epp.front();
+        auto normalizeEpp = [](QString value) {
+            value = value.trimmed();
+            if(value.startsWith("dynamic("))
+            {
+                value = "dynamic";
+            }
+            return value;
+        };
+
+        std::optional<QString> firstNonPerfEpp;
+        bool                   mixed = false;
 
         for(size_t i = 0; i < amd.m_epp.size(); ++i)
         {
             const auto governor = getOptionalData(amd.m_eppGovernor[i]);
             if(governor.has_value() && !governor->trimmed().isEmpty() && governor->trimmed() != "performance")
             {
-                eppPath = amd.m_epp[i];
-                break;
+                const auto val = getOptionalData(amd.m_epp[i]);
+                if(!val.has_value())
+                {
+                    continue;
+                }
+
+                const QString normalized = normalizeEpp(*val);
+                if(!firstNonPerfEpp.has_value())
+                {
+                    firstNonPerfEpp = normalized;
+                }
+                else if(*firstNonPerfEpp != normalized)
+                {
+                    mixed = true;
+                }
             }
         }
 
-        /*
-         * Dynamic EPP (by the platform profile) is read as "dynamic(profile:<name>)", written as "dynamic"
-         */
-        QString epp = getData(eppPath).trimmed();
-
-        if(epp.startsWith("dynamic("))
-        {
-            epp = "dynamic";
-        }
+        const QString epp = firstNonPerfEpp.has_value()
+            ? *firstNonPerfEpp
+            : normalizeEpp(getData(amd.m_epp.front()));
 
         pstate.set_energy_performance_preference(epp.toStdString());
+        pstate.set_epp_mixed(mixed);
     }
 
     for(const auto& epp : settableEpp(amd))

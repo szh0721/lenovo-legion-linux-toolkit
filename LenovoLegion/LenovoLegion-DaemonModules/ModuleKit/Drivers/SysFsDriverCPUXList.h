@@ -34,7 +34,10 @@ public:
                     m_cpuScalingGovernor(descriptor["cpuScalingGovernor"]),
                     m_cpuScalingCurFreq(descriptor["cpuScalingCurFreq"]),
                     m_cpuScalingMinFreq(descriptor["cpuScalingMinFreq"]),
-                    m_cpuScalingMaxFreq(descriptor["cpuScalingMaxFreq"])
+                    m_cpuScalingMaxFreq(descriptor["cpuScalingMaxFreq"]),
+                    m_cpuEnergyPerformancePreference(descriptor.value("cpuEnergyPerformancePreference")),
+                    m_cpuEnergyPerformanceAvailablePreferences(descriptor.value("cpuEnergyPerformanceAvailablePreferences")),
+                    m_cpuPrefcoreRanking(descriptor.value("cpuPrefcoreRanking"))
                 {}
 
                 const std::filesystem::path                m_affectedCpus;                    //List of online CPUs belonging to this policy (i.e. sharing the hardware performance scaling interface represented by the policyX policy object).
@@ -46,6 +49,9 @@ public:
                 const std::filesystem::path                m_cpuScalingCurFreq;               //Current frequency of all of the CPUs belonging to this policy (in kHz).
                 const std::filesystem::path                m_cpuScalingMinFreq;               //Minimum frequency the CPUs belonging to this policy are allowed to be running at (in kHz).
                 const std::filesystem::path                m_cpuScalingMaxFreq;               //Maximum frequency the CPUs belonging to this policy are allowed to be running at (in kHz).
+                const std::filesystem::path                m_cpuEnergyPerformancePreference;           //Per-policy energy_performance_preference (active mode, optional).
+                const std::filesystem::path                m_cpuEnergyPerformanceAvailablePreferences; //Per-policy energy_performance_available_preferences (active mode, optional).
+                const std::filesystem::path                m_cpuPrefcoreRanking;                       //Per-policy amd_pstate_prefcore_ranking (AMD CPPC prefcore, optional).
             };
 
             struct CPUXTopology {

@@ -63,6 +63,9 @@ void SysFsDriverCPUXList::init()
                 descriptor["cpuScalingCurFreq"]            = cpufreq / "scaling_cur_freq";
                 descriptor["cpuScalingMinFreq"]            = cpufreq / "scaling_min_freq";
                 descriptor["cpuScalingMaxFreq"]            = cpufreq / "scaling_max_freq";
+                descriptor["cpuEnergyPerformancePreference"]           = cpufreq / "energy_performance_preference";
+                descriptor["cpuEnergyPerformanceAvailablePreferences"] = cpufreq / "energy_performance_available_preferences";
+                descriptor["cpuPrefcoreRanking"]                       = cpufreq / "amd_pstate_prefcore_ranking";
 
                 if(std::filesystem::exists(cpufreq / "base_frequency"))
                 {

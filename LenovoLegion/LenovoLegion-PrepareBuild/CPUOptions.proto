@@ -18,6 +18,15 @@ message CPUOptions
         uint32   die_id               =5 [(legion.ui.field) = { label: "DieId", widget: LABEL }];
         uint32   physical_package_id  =6 [(legion.ui.field) = { label: "PackageId", widget: LABEL }];
         uint32   cluster_id           =7 [(legion.ui.field) = { label: "ClusterId", widget: LABEL }];
+
+        // Per-CPU Energy Performance Preference (amd-pstate / intel_pstate active mode),
+        // read/written for online CPUs when exposed by the kernel
+        string   energy_performance_preference            =8 [(legion.ui.field) = { label: "EPP", widget: COMBO, choices_from: "available_energy_performance_preferences", default_value: "balance_performance|default",
+                                                              tooltip: "Per-thread Energy Performance Preference (active mode only). When the governor is performance, the kernel locks EPP to performance." }];
+        string   available_energy_performance_preferences =9 [(legion.ui.field) = { widget: HIDDEN }];
+
+        // Read-only AMD CPPC preferred-core ranking (amd_pstate_prefcore_ranking), unset when not exposed
+        uint32   prefcore_ranking                         =10 [(legion.ui.field) = { label: "Prefcore", widget: LABEL }];
     }
 
     repeated CPUX cpus = 1;
@@ -84,6 +93,9 @@ message CPUAmdPState
     // Read only: all policies have the governor performance, which keeps EPP at performance (amd-pstate refuses other
     // values), the EPP is grayed out
     bool   epp_fixed = 7 [(legion.ui.field) = { widget: HIDDEN }];
+
+    // Read only: true when online non-performance policies have different EPP values (per-CPU EPP active)
+    bool   epp_mixed = 8 [(legion.ui.field) = { widget: HIDDEN }];
 
     string prefcore = 6 [(legion.ui.field) = { label: "Preferred Core", widget: LABEL,
                          tooltip: "The scheduler prefers the fastest cores of the processor (amd_pstate prefcore, read only)." }];

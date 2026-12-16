@@ -56,6 +56,48 @@ QByteArray SysFsDataProviderCPUOptions::serializeAndGetData()
                     cpux->set_governor(governor->toStdString());
                 }
 
+                if(!cpuXlist.cpuList().at(i).m_freq.m_cpuEnergyPerformanceAvailablePreferences.empty())
+                {
+                    if(const auto availableEpp = getOptionalData(cpuXlist.cpuList().at(i).m_freq.m_cpuEnergyPerformanceAvailablePreferences); availableEpp.has_value())
+                    {
+                        QStringList list = availableEpp->split(' ',Qt::SkipEmptyParts);
+                        list.removeAll("custom");
+                        if(!list.isEmpty())
+                        {
+                            cpux->set_available_energy_performance_preferences(list.join(' ').toStdString());
+                        }
+                    }
+                }
+
+                if(!cpuXlist.cpuList().at(i).m_freq.m_cpuEnergyPerformancePreference.empty())
+                {
+                    if(const auto eppOpt = getOptionalData(cpuXlist.cpuList().at(i).m_freq.m_cpuEnergyPerformancePreference); eppOpt.has_value())
+                    {
+                        QString epp = eppOpt->trimmed();
+                        if(epp.startsWith("dynamic("))
+                        {
+                            epp = "dynamic";
+                        }
+                        if(!epp.isEmpty())
+                        {
+                            cpux->set_energy_performance_preference(epp.toStdString());
+                        }
+                    }
+                }
+
+                if(!cpuXlist.cpuList().at(i).m_freq.m_cpuPrefcoreRanking.empty())
+                {
+                    if(const auto prefcore = getOptionalData(cpuXlist.cpuList().at(i).m_freq.m_cpuPrefcoreRanking); prefcore.has_value())
+                    {
+                        bool ok = false;
+                        const uint rank = prefcore->trimmed().toUInt(&ok);
+                        if(ok)
+                        {
+                            cpux->set_prefcore_ranking(rank);
+                        }
+                    }
+                }
+
                 if(!cpuXlist.cpuList().at(i).m_topology.has_value())
                 {
                     LOG_D(QString(__PRETTY_FUNCTION__) + QString("- CPU %1: topology not available").arg(i));
@@ -136,6 +178,34 @@ QByteArray SysFsDataProviderCPUOptions::deserializeAndSetData(const QByteArray &
         {
             batch.set(cpuXlist.cpuList().at(i).m_freq.m_cpuScalingGovernor,std::string_view(cpuOptions.cpus().at(i).governor()),QString("CPU%1 scaling_governor").arg(i));
         }
+
+        if(cpuOptions.cpus().at(i).has_energy_performance_preference() && !cpuXlist.cpuList().at(i).m_freq.m_cpuEnergyPerformancePreference.empty())
+        {
+            const QString epp        = QString::fromStdString(std::string(cpuOptions.cpus().at(i).energy_performance_preference())).trimmed();
+            const QString curGov     = getOptionalData(cpuXlist.cpuList().at(i).m_freq.m_cpuScalingGovernor).value_or(QString()).trimmed();
+
+            if(curGov == "performance")
+            {
+                if(epp != "performance")
+                {
+                    skipField(Origin::REQUEST,QString("CPU%1 energy_performance_preference=%2").arg(i).arg(epp),"governor performance keeps EPP at performance");
+                }
+            }
+            else if(const auto availOpt = getOptionalData(cpuXlist.cpuList().at(i).m_freq.m_cpuEnergyPerformanceAvailablePreferences); availOpt.has_value())
+            {
+                QStringList avail = availOpt->split(' ',Qt::SkipEmptyParts);
+                avail.removeAll("custom");
+
+                if(avail.contains(epp))
+                {
+                    batch.set(cpuXlist.cpuList().at(i).m_freq.m_cpuEnergyPerformancePreference,std::string_view(cpuOptions.cpus().at(i).energy_performance_preference()),QString("CPU%1 energy_performance_preference").arg(i));
+                }
+                else
+                {
+                    skipField(Origin::REQUEST,QString("CPU%1 energy_performance_preference=%2").arg(i).arg(epp),QString("available EPP: ").append(avail.join(' ')));
+                }
+            }
+        }
     }
 
 
@@ -177,6 +247,36 @@ void SysFsDataProviderCPUOptions::settable(legion::messages::CPUOptions &options
         }
     }
 
+    /*
+     * Collect available EPP values (preferring an online non-performance policy so mixed governors are handled)
+     */
+    std::optional<QStringList> availableEpp;
+
+    for(const auto& cpu : cpuXlist.cpuList())
+    {
+        if(cpu.m_freq.m_cpuEnergyPerformanceAvailablePreferences.empty())
+        {
+            continue;
+        }
+
+        if(const auto eppAvail = getOptionalData(cpu.m_freq.m_cpuEnergyPerformanceAvailablePreferences))
+        {
+            QStringList list = eppAvail->split(' ',Qt::SkipEmptyParts);
+            list.removeAll("custom");
+            if(!list.isEmpty())
+            {
+                if(!availableEpp.has_value() || list.size() > availableEpp->size())
+                {
+                    availableEpp = list;
+                }
+                if(list.size() > 1)
+                {
+                    break;
+                }
+            }
+        }
+    }
+
     for(int i = 0; i < options.cpus_size(); ++i)
     {
         legion::messages::CPUOptions::CPUX* cpux = options.mutable_cpus(i);
@@ -184,6 +284,8 @@ void SysFsDataProviderCPUOptions::settable(legion::messages::CPUOptions &options
         const QString                       name = QString("CPU").append(QString::number(i));
 
         cpux->clear_available_governors();
+        cpux->clear_available_energy_performance_preferences();
+        cpux->clear_prefcore_ranking();
         cpux->clear_cpu_core_id();
         cpux->clear_die_id();
         cpux->clear_physical_package_id();
@@ -202,40 +304,110 @@ void SysFsDataProviderCPUOptions::settable(legion::messages::CPUOptions &options
             cpux->clear_cpu_online();
         }
 
-        if(!cpux->has_governor())
+        if(cpux->has_governor())
         {
-            continue;
-        }
+            const QString governor = QString::fromStdString(std::string(cpux->governor())).trimmed();
 
-        const QString governor = QString::fromStdString(std::string(cpux->governor())).trimmed();
-
-        /*
-         * Governor of a CPU which is switched off by the same message is meaningless (not logged)
-         */
-        if(governor.isEmpty() || (cpux->has_cpu_online() && !cpux->cpu_online()))
-        {
-            cpux->clear_governor();
-        }
-        else if(!cpux->has_cpu_online() && cpu.isOnlineAvailable() && getOptionalData(cpu.m_cpuOnline.value()).value_or("0") != "1")
-        {
             /*
-             * Offline now, the CPU may be switched on before by the other settings (a check does not know it)
+             * Governor of a CPU which is switched off by the same message is meaningless (not logged)
              */
-            if(origin != Origin::CHECK)
+            if(governor.isEmpty() || (cpux->has_cpu_online() && !cpux->cpu_online()))
             {
-                skipField(origin,QString(name).append(" governor=").append(governor),"CPU is offline");
+                cpux->clear_governor();
+            }
+            else if(!cpux->has_cpu_online() && cpu.isOnlineAvailable() && getOptionalData(cpu.m_cpuOnline.value()).value_or("0") != "1")
+            {
+                /*
+                 * Offline now, the CPU may be switched on before by the other settings (a check does not know it)
+                 */
+                if(origin != Origin::CHECK)
+                {
+                    skipField(origin,QString(name).append(" governor=").append(governor),"CPU is offline");
+                }
+
+                cpux->clear_governor();
+            }
+            else if(!availableGovernors.has_value() || !availableGovernors->contains(governor))
+            {
+                skipField(origin,QString(name).append(" governor=").append(governor),QString("available governors: ").append(availableGovernors.value_or(QStringList()).join(' ')));
+                cpux->clear_governor();
+            }
+            else
+            {
+                cpux->set_governor(governor.toStdString());
+            }
+        }
+
+        if(cpux->has_energy_performance_preference())
+        {
+            QString epp = QString::fromStdString(std::string(cpux->energy_performance_preference())).trimmed();
+
+            if(epp.startsWith("dynamic("))
+            {
+                epp = "dynamic";
             }
 
-            cpux->clear_governor();
-        }
-        else if(!availableGovernors.has_value() || !availableGovernors->contains(governor))
-        {
-            skipField(origin,QString(name).append(" governor=").append(governor),QString("available governors: ").append(availableGovernors.value_or(QStringList()).join(' ')));
-            cpux->clear_governor();
-        }
-        else
-        {
-            cpux->set_governor(governor.toStdString());
+            const bool switchingOff = cpux->has_cpu_online() && !cpux->cpu_online();
+            const bool offlineNow   = !cpux->has_cpu_online() && cpu.isOnlineAvailable() && getOptionalData(cpu.m_cpuOnline.value()).value_or("0") != "1";
+
+            if(epp.isEmpty() || switchingOff)
+            {
+                cpux->clear_energy_performance_preference();
+            }
+            else if(offlineNow)
+            {
+                if(origin != Origin::CHECK)
+                {
+                    skipField(origin,QString(name).append(" energy_performance_preference=").append(epp),"CPU is offline");
+                }
+                cpux->clear_energy_performance_preference();
+            }
+            else if(!availableEpp.has_value())
+            {
+                if(origin != Origin::STATE)
+                {
+                    skipField(origin,QString(name).append(" energy_performance_preference=").append(epp),"EPP not available");
+                }
+                cpux->clear_energy_performance_preference();
+            }
+            else
+            {
+                const QString effectiveGovernor = cpux->has_governor()
+                    ? QString::fromStdString(std::string(cpux->governor())).trimmed()
+                    : getOptionalData(cpu.m_freq.m_cpuScalingGovernor).value_or(QString()).trimmed();
+
+                if(effectiveGovernor == "performance")
+                {
+                    if(origin == Origin::STATE)
+                    {
+                        /* Do not persist redundant EPP=performance for cores locked by governor=performance */
+                        cpux->clear_energy_performance_preference();
+                    }
+                    else if(epp != "performance")
+                    {
+                        skipField(origin,QString(name).append(" energy_performance_preference=").append(epp),"governor performance keeps EPP at performance");
+                        cpux->clear_energy_performance_preference();
+                    }
+                    else
+                    {
+                        cpux->set_energy_performance_preference(epp.toStdString());
+                    }
+                }
+                else if(availableEpp->size() > 1 && !availableEpp->contains(epp))
+                {
+                    skipField(origin,QString(name).append(" energy_performance_preference=").append(epp),QString("available EPP: ").append(availableEpp->join(' ')));
+                    cpux->clear_energy_performance_preference();
+                }
+                else
+                {
+                    /*
+                     * When all policies are currently on performance and this request switches the governor to
+                     * powersave, availableEpp only has "performance" until the governor write runs; deserializeAndSetData
+                     * validates against the refreshed per-CPU available EPP list right after writing the governor.
+                     */
+                    cpux->set_energy_performance_preference(epp.toStdString());
+                }
+            }
         }
     }
 }
