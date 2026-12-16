@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0
-// CPU threads the same as CPUControl of the widget pages:
-//  - cards of the threads (ThreadCard) in columns under the headers of their groups: P-threads, E-threads (CPU topology)
-//    and disabled threads (offline in the data),
-//  - "Show threads" filters the grid, Threads (Enabled / Disabled) and the governor are applied to the shown threads,
-//  - per thread: Enabled switch (CPU0 can not be switched off), core and governor of the thread,
-//  - SMT switch (written immediately, "on" switches all sibling threads on, see the CPUSMT daemon module),
-//  - Apply sends the changed threads only (elements of cpus by index, the daemon skips empty ones).
+// Modern CPU Control grid with:
+//  - Multi-CCD (die_id) grouping & one-click filter pills (All, CCD 1, CCD 2, ...) on dual-CCD AMD Ryzen,
+//    or P/E core grouping on hybrid Intel CPUs,
+//  - Batch controls for the active filter: Threads (Enabled/Disabled), Governor, and per-CCD/per-CPU EPP,
+//  - Per-thread cards with Online switch, individual Governor & EPP dropdowns, and AMD Prefcore ranking badges.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -18,13 +16,12 @@ Section {
     property DataSource topology    // CPU_TOPOLOGY
     property DataSource smt         // CPU_SMT
 
-    title: "CPU Control"
+    title: "Cores, Governor & Energy Performance Preference"
     applyBar: true
-    stretchContent: true   // the cells scroll in ScrollArea, the controls stay visible
+    stretchContent: true
 
     source: DataSource {
         id: options
-
         dataType: "CPU_OPTIONS"
     }
 
@@ -33,139 +30,213 @@ Section {
     readonly property var  efficient:   (ranges("active_cpus_atom"))
     readonly property bool hybrid:      performance.length > 0 && efficient.length > 0
 
-    // Only filters which show some thread: Enabled / Disabled when the threads differ, P / E on a hybrid CPU
-    readonly property bool anyDisabled: kinds.includes("D")
-    readonly property var  filters: (anyDisabled ? ["ALL", "Enabled", "Disabled"] : ["ALL"]).concat(hybrid ? ["Performance", "Efficiency"] : [])
-    property string        filter:  "ALL"
+    // Discover distinct physical dies (CCDs on AMD Ryzen, e.g. die_id 0 -> CCD 1, die_id 1 -> CCD 2)
+    readonly property var dieIds: {
+        const set = {}
+        for (let cpu = 0; cpu < cpuCount; ++cpu) {
+            if (!options.daemonValue("cpus[" + cpu + "].cpu_online", options.revision))
+                continue
+            const d = options.daemonValue("cpus[" + cpu + "].die_id", options.revision)
+            if (d !== undefined && d !== null)
+                set[Number(d)] = true
+        }
+        return Object.keys(set).map(Number).sort((a, b) => a - b)
+    }
+
+    readonly property bool multiDie: !hybrid && dieIds.length > 1
 
     readonly property var  kinds:       (threadKinds())
+    readonly property bool anyDisabled: kinds.includes("D")
+
+    readonly property var filters: {
+        let list = ["ALL"]
+        if (multiDie) {
+            for (let i = 0; i < dieIds.length; ++i)
+                list.push("CCD " + (i + 1))
+        } else if (hybrid) {
+            list.push("Performance", "Efficiency")
+        }
+        if (anyDisabled)
+            list.push("Enabled", "Disabled")
+        return list
+    }
+
+    property string filter: "ALL"
 
     function ranges(field) {
         const cpus = []
-
         for (let range = 0; range < topology.count(field, topology.revision); ++range) {
             const min = topology.value(field + "[" + range + "].cpu_min", topology.revision)
             const max = topology.value(field + "[" + range + "].cpu_max", topology.revision)
-
             for (let cpu = min; cpu <= max; ++cpu)
                 cpus.push(cpu)
         }
-
         return cpus
     }
 
-    /*
-     * Kind of the threads by the data from the daemon: D = offline, P/E = CPU topology
-     */
     function threadKinds() {
         const result = []
-
         for (let cpu = 0; cpu < cpuCount; ++cpu) {
-            if (!options.daemonValue("cpus[" + cpu + "].cpu_online", options.revision))
+            if (!options.daemonValue("cpus[" + cpu + "].cpu_online", options.revision)) {
                 result.push("D")
-            else if (efficient.includes(cpu))
+            } else if (multiDie) {
+                const dieIdx = dieIds.indexOf(Number(options.daemonValue("cpus[" + cpu + "].die_id", options.revision)))
+                result.push("C" + Math.max(0, dieIdx))
+            } else if (efficient.includes(cpu)) {
                 result.push("E")
-            else
+            } else {
                 result.push("P")
+            }
         }
-
         return result
     }
 
     function shownKinds() {
-        switch (filter) {
-        case "Enabled":     return ["P", "E"]
-        case "Disabled":    return ["D"]
-        case "Performance": return ["P"]
-        case "Efficiency":  return ["E"]
-        default:            return ["P", "E", "D"]
+        if (filter === "Enabled") {
+            return multiDie ? dieIds.map((_, i) => "C" + i) : ["P", "E"]
         }
+        if (filter === "Disabled")
+            return ["D"]
+        if (filter === "Performance")
+            return ["P"]
+        if (filter === "Efficiency")
+            return ["E"]
+        if (filter.startsWith("CCD ")) {
+            const idx = Number(filter.slice(4)) - 1
+            return ["C" + idx]
+        }
+        return multiDie ? dieIds.map((_, i) => "C" + i).concat(["D"]) : ["P", "E", "D"]
     }
 
     function shown(cpu) {
         return shownKinds().includes(kinds[cpu])
     }
 
-    /*
-     * After new data (Apply of Disable/Enable, daemon notification) the filter can show nothing: "Efficiency"
-     * after the E-threads were disabled (the topology has no active E-threads, the filter is not offered),
-     * "Disabled" after all threads were enabled. Back to ALL the same as the widget page (refresh starts with ALL).
-     */
     function checkFilter() {
         if (filter === "ALL")
             return
-
         if (!filters.includes(filter)) {
             filter = "ALL"
             return
         }
-
         for (let cpu = 0; cpu < cpuCount; ++cpu)
             if (shown(cpu))
                 return
-
         filter = "ALL"
     }
 
     onKindsChanged: checkFilter()
     onFiltersChanged: checkFilter()
 
+    // Richest available EPP list across all online CPUs (avoids performance-locked CPU0 hiding real EPP choices)
+    readonly property var availableEpps: {
+        let best = []
+        for (let cpu = 0; cpu < cpuCount; ++cpu) {
+            if (kinds[cpu] === "D")
+                continue
+            const list = options.repeatedValues("cpus[" + cpu + "].available_energy_performance_preferences", options.revision)
+                                .filter(v => String(v) !== "custom")
+            if (list.length > best.length)
+                best = list
+        }
+        return best
+    }
+    readonly property bool hasEpp: availableEpps.length > 0
+
+    // Highest AMD Prefcore ranking across all online CPUs (0 if not exposed)
+    readonly property int maxPrefcore: {
+        let best = 0
+        for (let cpu = 0; cpu < cpuCount; ++cpu) {
+            if (options.present("cpus[" + cpu + "].prefcore_ranking", options.revision)) {
+                const rank = Number(options.daemonValue("cpus[" + cpu + "].prefcore_ranking", options.revision) ?? 0)
+                if (rank > best)
+                    best = rank
+            }
+        }
+        return best
+    }
+
     function setOnline(enabled) {
-        options.beginChanges()   // one notification for all threads
+        options.beginChanges()
         for (let cpu = 1; cpu < cpuCount; ++cpu)
             if (shown(cpu))
                 options.field("cpus[" + cpu + "].cpu_online", options.revision).value = enabled
         options.endChanges()
     }
 
-    // Governor of the shown online threads as set (with a change not applied yet), "" when they differ
     readonly property string shownGovernor: {
         let governor = null
-
         for (let cpu = 0; cpu < cpuCount; ++cpu) {
             if (!shown(cpu) || kinds[cpu] === "D")
                 continue
-
             const value = options.value("cpus[" + cpu + "].governor", options.revision)
-
             if (value === undefined || value === "")
                 continue
-
             if (governor !== null && governor !== value)
                 return ""
-
             governor = value
         }
-
         return governor !== null ? governor : ""
     }
 
-    // Field of the governor of the first thread: the tool tip and the default (the same for all threads)
-    readonly property FieldModel governorField: options.field("cpus[0].governor", options.revision)
-    readonly property var        defaultGovernor: governorField !== null ? governorField.defaultValue : undefined
+    readonly property string shownEpp: {
+        let epp = null
+        for (let cpu = 0; cpu < cpuCount; ++cpu) {
+            if (!shown(cpu) || kinds[cpu] === "D")
+                continue
+            const value = options.value("cpus[" + cpu + "].energy_performance_preference", options.revision)
+            if (value === undefined || value === "")
+                continue
+            if (epp !== null && epp !== value)
+                return ""
+            epp = value
+        }
+        return epp !== null ? epp : ""
+    }
 
-    // Reset of the group (the controls are not Fields), all threads regardless of the filter: every thread enabled,
-    // the default governor of the mode on the enabled ones (a thread enabled by the reset keeps the governor of the kernel)
+    // True when at least one shown online CPU has a non-performance governor (so EPP can be changed)
+    readonly property bool shownEppEditable: {
+        if (!hasEpp)
+            return false
+        for (let cpu = 0; cpu < cpuCount; ++cpu) {
+            if (!shown(cpu) || kinds[cpu] === "D")
+                continue
+            if (options.value("cpus[" + cpu + "].governor", options.revision) !== "performance")
+                return true
+        }
+        return false
+    }
+
+    readonly property FieldModel governorField: options.field("cpus[0].governor", options.revision)
+    readonly property FieldModel eppField:      options.field("cpus[0].energy_performance_preference", options.revision)
+    readonly property var        defaultGovernor: governorField !== null ? governorField.defaultValue : undefined
+    readonly property string     defaultEpp: {
+        if (availableEpps.includes("balance_performance")) return "balance_performance"
+        if (availableEpps.includes("default"))             return "default"
+        return ""
+    }
+
     extraDefaults: cpuCount > 0
-    // SMT switched off keeps the sibling threads offline (the kernel does not allow to enable them, the topology of an
-    // offline thread is not known): the reset keeps the offline threads then, SMT is its own switch
     readonly property bool smtOff: smt !== null && smt.value("active", smt.revision) === false
 
     extraAtDefault: {
         for (let cpu = 0; cpu < cpuCount; ++cpu) {
             if (!smtOff && options.value("cpus[" + cpu + "].cpu_online", options.revision) === false)
                 return false
-
             if (defaultGovernor !== undefined && kinds[cpu] !== "D"
                 && options.value("cpus[" + cpu + "].governor", options.revision) !== defaultGovernor)
                 return false
+            if (defaultEpp.length > 0 && kinds[cpu] !== "D"
+                && options.value("cpus[" + cpu + "].governor", options.revision) !== "performance"
+                && options.present("cpus[" + cpu + "].energy_performance_preference", options.revision)
+                && options.value("cpus[" + cpu + "].energy_performance_preference", options.revision) !== defaultEpp)
+                return false
         }
-
         return true
     }
+
     onResetExtraDefaults: {
         options.beginChanges()
-
         if (!smtOff)
             for (let cpu = 1; cpu < cpuCount; ++cpu)
                 options.field("cpus[" + cpu + "].cpu_online", options.revision).value = true
@@ -175,200 +246,301 @@ Section {
                 if (kinds[cpu] !== "D")
                     options.field("cpus[" + cpu + "].governor", options.revision).value = defaultGovernor
 
+        if (defaultEpp.length > 0)
+            for (let cpu = 0; cpu < cpuCount; ++cpu)
+                if (kinds[cpu] !== "D" && options.present("cpus[" + cpu + "].energy_performance_preference", options.revision))
+                    options.field("cpus[" + cpu + "].energy_performance_preference", options.revision).value = defaultEpp
         options.endChanges()
     }
 
-    // Governor of the shown online threads (not of the disabled threads)
     function setGovernor(governor) {
         options.beginChanges()
-        for (let cpu = 0; cpu < cpuCount; ++cpu)
-            if (shown(cpu) && kinds[cpu] !== "D")
+        for (let cpu = 0; cpu < cpuCount; ++cpu) {
+            if (shown(cpu) && kinds[cpu] !== "D") {
                 options.field("cpus[" + cpu + "].governor", options.revision).value = governor
+                // Performance governor locks EPP to performance in kernel
+                if (governor === "performance" && options.present("cpus[" + cpu + "].energy_performance_preference", options.revision))
+                    options.field("cpus[" + cpu + "].energy_performance_preference", options.revision).value = "performance"
+            }
+        }
         options.endChanges()
     }
 
-    // State of the shown threads (with the changes not applied yet), CPU0 can not be switched off:
-    // "Enabled", "Disabled", "" when they differ (Mixed), "None" when no thread is shown (Disabled without disabled threads)
+    function setEpp(epp) {
+        options.beginChanges()
+        for (let cpu = 0; cpu < cpuCount; ++cpu) {
+            if (!shown(cpu) || kinds[cpu] === "D")
+                continue
+            if (!options.present("cpus[" + cpu + "].energy_performance_preference", options.revision))
+                continue
+            const curGov = options.value("cpus[" + cpu + "].governor", options.revision)
+            if (curGov === "performance" && epp !== "performance")
+                continue
+            options.field("cpus[" + cpu + "].energy_performance_preference", options.revision).value = epp
+        }
+        options.endChanges()
+    }
+
     readonly property string shownOnline: {
         let online = null
-
         for (let cpu = 1; cpu < cpuCount; ++cpu) {
             if (!shown(cpu))
                 continue
-
             const value = options.value("cpus[" + cpu + "].cpu_online", options.revision) === true
-
             if (online !== null && online !== value)
                 return ""
-
             online = value
         }
-
         return online === null ? "None" : online ? "Enabled" : "Disabled"
     }
 
     readonly property bool smtSettable: smt !== null && (smt.count("settable_controls", smt.revision)) > 0
 
-    // Controls in two rows on the left, which threads and what is set on them (the grid aligns the labels)
-    GridLayout {
-        Layout.alignment: Qt.AlignLeft
-        columns: 4
-        columnSpacing: 12
+    // Row 1: One-click Filter Pills (All / CCD 1 / CCD 2 / ...) + SMT toggle on right
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 8
 
-        Label {
-            text: "Show threads"
-        }
+        Flow {
+            Layout.fillWidth: true
+            spacing: 6
 
-        ThemedComboBox {
-            implicitWidth: 220
-            model: grid.filters
-            currentIndex: grid.filters.indexOf(grid.filter)
-            onActivated: index => grid.filter = grid.filters[index]
-        }
+            Repeater {
+                model: grid.filters
 
-        Label {
-            Layout.leftMargin: 24   // gap between the pairs
-            text: "Threads"
-        }
+                delegate: AbstractButton {
+                    id: pill
 
-        ThemedComboBox {
-            id: onlineCombo
+                    required property string modelData
+                    readonly property bool active: grid.filter === modelData
+                    readonly property color pillAccent: modelData === "CCD 1" ? "#4cc2ff"
+                                                      : modelData === "CCD 2" ? "#f59e0b"
+                                                      : theme.accent
 
-            implicitWidth: 220
-            model: ["Enabled", "Disabled"]
-            // count: evaluated again when the items are created (find() is not tracked)
-            currentIndex: count > 0 ? find(grid.shownOnline) : -1
-            displayText: currentIndex >= 0 ? currentText : grid.shownOnline === "None" ? "No threads" : "Mixed"
-            enabled: grid.shownOnline !== "None"
-            onActivated: index => {
-                grid.setOnline(index === 0)
-                // The selection of the user replaced the binding
-                currentIndex = Qt.binding(() => onlineCombo.count > 0 ? onlineCombo.find(grid.shownOnline) : -1)
-            }
+                    implicitHeight: 30
+                    implicitWidth: pillLabel.implicitWidth + 24
+                    hoverEnabled: true
+                    onClicked: grid.filter = modelData
 
-            ThemedToolTip {
-                visible: parent.hovered
-                delay: 500
-                text: "Switches the shown threads on or off (CPU0 always stays on), applied by Apply.\nMixed: some of the shown threads are enabled, some disabled."
-            }
-        }
+                    background: Rectangle {
+                        radius: 15
+                        color: pill.active ? Qt.rgba(pill.pillAccent.r, pill.pillAccent.g, pill.pillAccent.b, theme.dark ? 0.22 : 0.14)
+                             : pill.hovered ? theme.itemHoverBackground : theme.base
+                        border.width: 1
+                        border.color: pill.active ? pill.pillAccent : theme.groupBorder
+                    }
 
-        Label {
-            text: "Governor"
-        }
-
-        ThemedComboBox {
-            id: governorCombo
-
-            // Governors of CPU0 (always online); the index from the list (tracked, find() is not): the governor stays
-            // right when the list changes (intel_pstate passive <-> active offers other governors)
-            readonly property var governors: (options.repeatedValues("cpus[0].available_governors", options.revision))
-
-            implicitWidth: 220
-            model: governors
-            currentIndex: governors.indexOf(grid.shownGovernor)
-            displayText: grid.shownGovernor !== "" ? grid.shownGovernor : governors.length > 0 ? "Mixed" : ""
-
-            // A new model resets the current index of the combo box: the binding again
-            onModelChanged: currentIndex = Qt.binding(() => governorCombo.governors.indexOf(grid.shownGovernor))
-
-            onActivated: index => {
-                grid.setGovernor(textAt(index))
-                // The selection of the user replaced the binding
-                currentIndex = Qt.binding(() => governorCombo.governors.indexOf(grid.shownGovernor))
-            }
-
-            ThemedToolTip {
-                visible: parent.hovered && text.length > 0
-                delay: 500
-                text: grid.governorField !== null ? grid.governorField.tooltip : ""
+                    contentItem: Label {
+                        id: pillLabel
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        text: pill.modelData === "ALL" ? "All Threads" : pill.modelData
+                        font.bold: pill.active
+                        font.pixelSize: theme.fontPixelSize - 1
+                        color: pill.active ? theme.text : theme.subtext
+                    }
+                }
             }
         }
 
-        // SMT written immediately
-        Label {
-            Layout.leftMargin: 24   // gap between the pairs
+        RowLayout {
             visible: grid.smtSettable
-            text: "SMT (Hyper-Threading)"
+            spacing: 8
 
-            HoverHandler {
-                id: smtHover
+            Label {
+                text: "SMT"
+                font.bold: true
+                color: theme.subtext
+
+                HoverHandler { id: smtHover }
+
+                ThemedToolTip {
+                    readonly property FieldModel control: grid.smt !== null ? grid.smt.field("control", grid.smt.revision) : null
+                    visible: smtHover.hovered && text.length > 0
+                    delay: 450
+                    text: control !== null ? control.tooltip : ""
+                }
             }
 
-            ThemedToolTip {
-                readonly property FieldModel control: grid.smt !== null ? grid.smt.field("control", grid.smt.revision) : null
-
-                visible: smtHover.hovered && text.length > 0
-                delay: 500
-                text: control !== null ? control.tooltip : ""
-            }
-        }
-
-        ThemedSwitch {
-            visible: grid.smtSettable
-            checked: grid.smt !== null && (grid.smt.value("active", grid.smt.revision)) !== false
-            // "on"/"off" always written (applyValues): "on" switches the sibling threads on also when the control is already "on"
-            onToggled: {
-                grid.smt.applyValues({ "control": checked ? "on" : "off" })
-                // The toggle of the user replaced the binding: the state of the daemon again
-                checked = Qt.binding(() => grid.smt !== null && (grid.smt.value("active", grid.smt.revision)) !== false)
+            ThemedSwitch {
+                checked: grid.smt !== null && (grid.smt.value("active", grid.smt.revision)) !== false
+                onToggled: {
+                    grid.smt.applyValues({ "control": checked ? "on" : "off" })
+                    checked = Qt.binding(() => grid.smt !== null && (grid.smt.value("active", grid.smt.revision)) !== false)
+                }
             }
         }
     }
 
-    // Shown threads in the order of the CPU numbers
+    // Row 2: Batch Controls applied to the selected filter (All / CCD 1 / CCD 2)
+    Rectangle {
+        Layout.fillWidth: true
+        implicitHeight: batchFlow.implicitHeight + 16
+        radius: theme.inputRadius
+        color: theme.chartBackground
+        border.width: 1
+        border.color: theme.groupBorder
+
+        Flow {
+            id: batchFlow
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.leftMargin: 12
+            anchors.rightMargin: 12
+            spacing: 14
+
+            RowLayout {
+                spacing: 8
+
+                Label {
+                    text: "Threads"
+                    color: theme.subtext
+                }
+
+                ThemedComboBox {
+                    id: onlineCombo
+
+                    implicitWidth: 132
+                    model: ["Enabled", "Disabled"]
+                    currentIndex: count > 0 ? find(grid.shownOnline) : -1
+                    displayText: currentIndex >= 0 ? currentText : grid.shownOnline === "None" ? "No threads" : "Mixed"
+                    enabled: grid.shownOnline !== "None"
+                    onActivated: index => {
+                        grid.setOnline(index === 0)
+                        currentIndex = Qt.binding(() => onlineCombo.count > 0 ? onlineCombo.find(grid.shownOnline) : -1)
+                    }
+
+                    ThemedToolTip {
+                        visible: parent.hovered
+                        delay: 450
+                        text: "Enable or disable all threads in the active filter (CPU 0 stays online)."
+                    }
+                }
+            }
+
+            RowLayout {
+                spacing: 8
+
+                Label {
+                    text: "Governor"
+                    color: theme.subtext
+                }
+
+                ThemedComboBox {
+                    id: governorCombo
+
+                    readonly property var governors: (options.repeatedValues("cpus[0].available_governors", options.revision))
+
+                    implicitWidth: 164
+                    model: governors
+                    currentIndex: governors.indexOf(grid.shownGovernor)
+                    displayText: grid.shownGovernor !== "" ? grid.shownGovernor : governors.length > 0 ? "Mixed" : ""
+                    onModelChanged: currentIndex = Qt.binding(() => governorCombo.governors.indexOf(grid.shownGovernor))
+                    onActivated: index => {
+                        grid.setGovernor(textAt(index))
+                        currentIndex = Qt.binding(() => governorCombo.governors.indexOf(grid.shownGovernor))
+                    }
+
+                    ThemedToolTip {
+                        visible: parent.hovered && text.length > 0
+                        delay: 450
+                        text: grid.governorField !== null ? grid.governorField.tooltip : ""
+                    }
+                }
+            }
+
+            RowLayout {
+                visible: grid.hasEpp
+                spacing: 8
+
+                Label {
+                    text: "EPP"
+                    color: theme.subtext
+                }
+
+                ThemedComboBox {
+                    id: eppCombo
+
+                    implicitWidth: 196
+                    model: grid.availableEpps
+                    enabled: grid.shownEppEditable
+                    currentIndex: grid.availableEpps.indexOf(grid.shownEpp)
+                    displayText: !enabled ? "performance (locked)"
+                               : grid.shownEpp !== "" ? grid.shownEpp : "Mixed"
+                    onModelChanged: currentIndex = Qt.binding(() => grid.availableEpps.indexOf(grid.shownEpp))
+                    onActivated: index => {
+                        grid.setEpp(textAt(index))
+                        currentIndex = Qt.binding(() => grid.availableEpps.indexOf(grid.shownEpp))
+                    }
+
+                    ThemedToolTip {
+                        visible: parent.hovered
+                        delay: 450
+                        text: !eppCombo.enabled
+                            ? "All shown threads use the performance governor, which locks EPP to performance. Switch Governor to powersave first."
+                            : "Batch Energy Performance Preference for shown threads (threads using performance governor remain locked to performance)."
+                    }
+                }
+            }
+        }
+    }
+
     readonly property var shownThreads: {
         const result = []
-
         for (let cpu = 0; cpu < cpuCount; ++cpu)
             if (shown(cpu))
                 result.push(cpu)
-
         return result
     }
 
-    // Tool tip of a thread card
     function threadDetails(cpu) {
         const field = { "core": "cpu_core_id", "cluster": "cluster_id", "die": "die_id", "package": "physical_package_id" }
-        // An offline thread has no topology (the default 0 of the message would match the core of CPU0)
         const id    = (thread, name) => kinds[thread] === "D" ? undefined : options.daemonValue("cpus[" + thread + "]." + field[name], options.revision)
         const kind  = kinds[cpu]
-        const lines = ["CPU " + cpu + " · " + ({ "P": hybrid ? "Performance thread" : "Thread", "E": "Efficiency thread", "D": "Disabled thread" })[kind]]
-
-        if (kind !== "D")
-            lines.push(CellLayout.topologyText(cpu, cpuCount, id))
+        const label = kind.startsWith("C") ? ("CCD " + (Number(kind.slice(1)) + 1) + " thread")
+                    : ({ "P": hybrid ? "Performance thread" : "Thread", "E": "Efficiency thread", "D": "Disabled thread" })[kind]
+        const lines = ["CPU " + cpu + " · " + label]
 
         if (kind !== "D") {
-            const governor  = options.value("cpus[" + cpu + "].governor", options.revision)
-            const available = options.value("cpus[" + cpu + "].available_governors", options.revision)
+            lines.push(CellLayout.topologyText(cpu, cpuCount, id))
+
+            const governor = options.value("cpus[" + cpu + "].governor", options.revision)
+            const epp      = options.value("cpus[" + cpu + "].energy_performance_preference", options.revision)
 
             lines.push("")
             lines.push("Governor: " + (governor !== undefined && governor !== "" ? governor : "—"))
+            if (options.present("cpus[" + cpu + "].energy_performance_preference", options.revision))
+                lines.push("EPP: " + (epp !== undefined && epp !== "" ? epp : "—"))
 
-            if (available !== undefined && available !== "")
-                lines.push("Available governors: " + available.trim().split(/\s+/).join(", "))
+            if (options.present("cpus[" + cpu + "].prefcore_ranking", options.revision)) {
+                const rank = Number(options.daemonValue("cpus[" + cpu + "].prefcore_ranking", options.revision))
+                lines.push("Prefcore ranking: " + rank + (grid.maxPrefcore > 0 && rank >= grid.maxPrefcore - 10 ? " (top preferred core)" : ""))
+            }
         } else {
             lines.push("")
             lines.push("Offline: the thread runs no tasks and saves power")
         }
 
         if (cpu === 0)
-            lines.push("CPU0 can not be switched off")
+            lines.push("CPU 0 cannot be switched off")
 
         const online   = options.field("cpus[" + cpu + "].cpu_online", options.revision)
         const governor = options.field("cpus[" + cpu + "].governor", options.revision)
+        const eppFld   = options.field("cpus[" + cpu + "].energy_performance_preference", options.revision)
 
-        if ((online !== null && online.modified) || (governor !== null && governor.modified))
-            lines.push("● Changed, applied by Apply")
+        if ((online !== null && online.modified) || (governor !== null && governor.modified) || (eppFld !== null && eppFld.modified))
+            lines.push("● Pending change (click Apply)")
 
         return lines.join("\n")
     }
 
-    // Width of a thread card
-    readonly property int cellWidth: 200
+    readonly property int cellWidth: 236
 
-    // Header of a group of the cards (above its columns)
     function groupName(kind, count) {
+        if (kind.startsWith("C"))
+            return "CCD " + (Number(kind.slice(1)) + 1) + " · " + count + " threads"
         switch (kind) {
         case "P": return (hybrid ? "Performance" : "Enabled") + " (" + count + ")"
         case "E": return "Efficiency (" + count + ")"
@@ -376,39 +548,33 @@ Section {
         }
     }
 
-    // Shown cards column by column, the kinds of the threads in their own columns under their headers, columns by the
-    // width (up to 6)
     ScrollArea {
         GridLayout {
             id: cells
 
             readonly property int cellColumns: Math.max(1, Math.min(6, Math.floor((width + columnSpacing) / (grid.cellWidth + columnSpacing))))
-
-            // P, E and disabled threads strictly in their own columns
-            readonly property var kindOrder: ["P", "E", "D"]
+            readonly property var kindOrder: grid.multiDie ? grid.dieIds.map((_, i) => "C" + i).concat(["D"]) : ["P", "E", "D"]
             readonly property var placement: CellLayout.place(kindOrder.map(kind => grid.shownThreads.filter(cpu => grid.kinds[cpu] === kind)), cellColumns)
-
-            // The headers only when more groups are shown
             readonly property int firstRow: placement.groups.length > 1 ? 1 : 0
 
             Layout.fillWidth: true
-
-            rowSpacing: 6
-            columnSpacing: 6
+            rowSpacing: 8
+            columnSpacing: 8
 
             Repeater {
                 model: cells.firstRow > 0 ? cells.placement.groups : []
 
                 delegate: Label {
                     required property var modelData
+                    readonly property string grpKind: cells.kindOrder[modelData.index]
 
                     Layout.row: 0
                     Layout.column: modelData.column
                     Layout.columnSpan: modelData.span
-                    Layout.topMargin: 2
-                    text: grid.groupName(cells.kindOrder[modelData.index], modelData.count)
+                    Layout.topMargin: 4
+                    text: grid.groupName(grpKind, modelData.count)
                     font.bold: true
-                    color: theme.text
+                    color: grpKind === "C0" ? "#4cc2ff" : grpKind === "C1" ? "#f59e0b" : theme.text
                 }
             }
 
@@ -422,7 +588,13 @@ Section {
 
                     readonly property FieldModel onlineField:   (options.field("cpus[" + index + "].cpu_online", options.revision))
                     readonly property FieldModel governorField: (options.field("cpus[" + index + "].governor", options.revision))
+                    readonly property FieldModel eppField:      (options.field("cpus[" + index + "].energy_performance_preference", options.revision))
                     readonly property var        coreId:        options.daemonValue("cpus[" + index + "].cpu_core_id", options.revision)
+                    readonly property bool       hasPrefcore:   options.present("cpus[" + index + "].prefcore_ranking", options.revision)
+                    readonly property int        prefcoreRank:  hasPrefcore ? Number(options.daemonValue("cpus[" + index + "].prefcore_ranking", options.revision) ?? 0) : 0
+                    readonly property bool       topPrefcore:   hasPrefcore && grid.maxPrefcore > 0 && prefcoreRank >= grid.maxPrefcore - 10
+                    readonly property bool       hasThreadEpp:  options.present("cpus[" + index + "].energy_performance_preference", options.revision) && grid.availableEpps.length > 0
+                    readonly property bool       govIsPerf:     governorField !== null && governorField.value === "performance"
 
                     readonly property var position: cells.placement.positions[index] !== undefined ? cells.placement.positions[index] : [0, 0]
 
@@ -435,19 +607,69 @@ Section {
 
                     cpu: index
                     kind: grid.kinds[index]
-                    modified: (onlineField !== null && onlineField.modified) || (governorField !== null && governorField.modified)
-                    // An offline thread has no topology and no governor
+                    modified: (onlineField !== null && onlineField.modified)
+                           || (governorField !== null && governorField.modified)
+                           || (eppField !== null && eppField.modified)
+                    badgeText: hasPrefcore ? (topPrefcore ? "★ " + prefcoreRank : String(prefcoreRank)) : ""
+                    badgeHighlight: topPrefcore
                     subtitle: kind === "D" ? "Disabled"
-                                           : "Core " + coreId + " · " + (governorField !== null && governorField.visible ? governorField.value : "—")
+                            : "Core " + coreId + (grid.multiDie ? " · CCD " + (Number(kind.slice(1)) + 1) : "")
                     details: grid.threadDetails(index)
 
-                    // Enabled (CPU0 can not be switched off), applied by Apply
                     headerContent: ThemedSwitch {
                         checked: thread.onlineField !== null && thread.onlineField.value === true
                         enabled: thread.index !== 0
                         onToggled: {
                             thread.onlineField.value = checked
                             checked = Qt.binding(() => thread.onlineField !== null && thread.onlineField.value === true)
+                        }
+                    }
+
+                    // Per-thread Governor and EPP controls (for online threads)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        visible: thread.kind !== "D"
+                        spacing: 5
+
+                        ThemedComboBox {
+                            id: threadGovCombo
+
+                            readonly property var govs: options.repeatedValues("cpus[" + thread.index + "].available_governors", options.revision)
+
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            implicitHeight: 26
+                            visible: govs.length > 0
+                            model: govs
+                            currentIndex: thread.governorField !== null ? govs.indexOf(String(thread.governorField.value)) : -1
+                            onModelChanged: currentIndex = Qt.binding(() => thread.governorField !== null ? threadGovCombo.govs.indexOf(String(thread.governorField.value)) : -1)
+                            onActivated: idx => {
+                                const val = textAt(idx)
+                                options.beginChanges()
+                                thread.governorField.value = val
+                                if (val === "performance" && thread.hasThreadEpp)
+                                    thread.eppField.value = "performance"
+                                options.endChanges()
+                                currentIndex = Qt.binding(() => thread.governorField !== null ? threadGovCombo.govs.indexOf(String(thread.governorField.value)) : -1)
+                            }
+                        }
+
+                        ThemedComboBox {
+                            id: threadEppCombo
+
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1.25
+                            implicitHeight: 26
+                            visible: thread.hasThreadEpp
+                            enabled: !thread.govIsPerf
+                            model: grid.availableEpps
+                            currentIndex: thread.eppField !== null ? grid.availableEpps.indexOf(String(thread.eppField.value)) : -1
+                            displayText: thread.govIsPerf ? "performance" : (currentIndex >= 0 ? currentText : (thread.eppField !== null ? String(thread.eppField.value) : ""))
+                            onModelChanged: currentIndex = Qt.binding(() => thread.eppField !== null ? grid.availableEpps.indexOf(String(thread.eppField.value)) : -1)
+                            onActivated: idx => {
+                                thread.eppField.value = textAt(idx)
+                                currentIndex = Qt.binding(() => thread.eppField !== null ? grid.availableEpps.indexOf(String(thread.eppField.value)) : -1)
+                            }
                         }
                     }
                 }

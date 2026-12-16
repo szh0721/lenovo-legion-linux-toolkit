@@ -229,6 +229,25 @@ DetailWindow {
                 level: window.temperature >= 90 ? "critical" : window.temperature >= 75 ? "warning" : "normal"
                 tooltip: "CPU temperature of the Legion sensors (warning from 75 °C, critical from 90 °C)"
             }
+
+            Repeater {
+                model: window.hwSource.count("cpu_die_temps", window.hwSource.revision)
+
+                delegate: StatTile {
+                    required property int index
+                    readonly property string lbl: String(window.hwSource.value("cpu_die_temps[" + index + "].temp_label", window.hwSource.revision) ?? "")
+                    readonly property real   val: Number(window.hwSource.value("cpu_die_temps[" + index + "].temp_value", window.hwSource.revision) ?? 0) / 1000
+
+                    Layout.fillWidth: true
+                    label: lbl
+                    value: Math.round(val)
+                    unit: "°C"
+                    detail: "AMD die sensor"
+                    fraction: (val - 30) / 75
+                    level: val >= 92 ? "critical" : val >= 80 ? "warning" : "normal"
+                    tooltip: lbl + " die temperature (" + val.toFixed(1) + " °C)"
+                }
+            }
         }
     }
 

@@ -1,15 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0
-// Page of the generic GUI: hardware monitor, the same data and calculations as HWMonitoring of the widget pages (UiDesign.md):
-//  - CPU frequency averages (all, P-cores, E-cores) of cpu_scaling_cur_freq,
-//  - CPU power from the RAPL energy difference per time, GPU power from NVML (0 when the GPU is suspended),
-//  - load of the integrated GPU (Intel: 100 % - the growth of the RC6 time per time, AMD: gpu_busy_percent), the
-//    frequency in the tool tip, the chart hidden without an iGPU,
-//  - temperatures (30..110 °C) and fan speeds (min..max + 100 RPM) of the Legion sensors,
-//  - data reloaded every 500 ms in a worker thread (DataSource.interval),
-//  - check boxes of "CPU Details" and "GPU details" open the detail windows (frequency per thread, NVIDIA GPU),
-//    the windows take the data of the page and add samples only while shown,
-//  - the history of the daemon (a sample per second, while the power statistics are collected) fills the charts when the
-//    page opens; the time window 1 / 10 / 30 min of all charts (a longer one: 100 bars of the maximum of their part).
+// Modern LLT-style live telemetry monitor strip:
+//  - Compact top action bar (Live Sensors title, CPU Details / GPU Details buttons, Time Window selector),
+//  - Smooth antialiased gradient charts for CPU Avg/P/E Freq, CPU Power, GPU Power, iGPU Load,
+//    Legion EC Temperatures, AMD Dual-CCD Die Temperatures (Tccd1 / Tccd2), and Fans.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -36,7 +29,6 @@ SettingsPage {
         interval: page.refreshInterval
     }
 
-    // Integrated GPU: the current frequency (0 when it is idle), not available without an iGPU with a frequency control
     DataSource {
         id: igpu
 
@@ -45,33 +37,25 @@ SettingsPage {
     }
 
     readonly property bool igpuShown: igpu.available
-
-    // NVIDIA GPU with NVML: not in the iGPU only mode (the GPU is switched off) or without the driver, the chart and the
-    // details window hidden then
     readonly property bool dgpuShown: nvml.available
 
     onDgpuShownChanged: if (!dgpuShown) gpuWindow.open = false
 
-    // Load of the iGPU (%): AMD reports it, Intel from the RC6 time of the render engine between two samples
     property real previousIdle: -1
     property real previousIdleTime: 0
     property real igpuBusy: 0
     property int  igpuRevision: -1
 
     function igpuLoad() {
-        // value() of a field not sent is its default (0): present() tells which one the driver has
         if (igpu.present("busy_percent", igpu.revision))
             return igpu.value("busy_percent", igpu.revision)
 
         if (!igpu.present("idle_residency_ms", igpu.revision))
             return 0
 
-        // The time the daemon read the sleep time (not the time of the sample of the page or of the arrival of the data:
-        // their delays would read as work, up to 10 % of a sleeping GPU); an older daemon without it: the arrival
         const idle = Number(igpu.value("idle_residency_ms", igpu.revision))
         const now  = igpu.present("idle_read_at_ms", igpu.revision) ? Number(igpu.value("idle_read_at_ms", igpu.revision)) : igpu.receivedAt
 
-        // The iGPU data come by their own timer: the same data again would read as no sleep (100 %)
         if (igpu.revision === igpuRevision)
             return igpuBusy
 
@@ -112,13 +96,10 @@ SettingsPage {
         return cpus
     }
 
-    // Without the hybrid topology (no P- and E-cores) all active threads are P-threads
-    readonly property var performance: (topology.count("active_cpus_core", topology.revision) > 0 ? ranges("active_cpus_core") : ranges("active_cpus"))
-    readonly property var efficient:   (ranges("active_cpus_atom"))
-    // P- and E-cores (hybrid Intel CPU), otherwise only the average of all threads is shown (AMD, older Intel CPUs)
-    readonly property bool hybrid:     efficient.length > 0
+    readonly property var  performance: (topology.count("active_cpus_core", topology.revision) > 0 ? ranges("active_cpus_core") : ranges("active_cpus"))
+    readonly property var  efficient:   (ranges("active_cpus_atom"))
+    readonly property bool hybrid:      efficient.length > 0
 
-    // Range of the frequency charts (MHz): info min/max and scaling min/max of the threads
     function frequencyRange(cpus) {
         const range = { min: Number.MAX_VALUE, max: 0, scaleMin: Number.MAX_VALUE, scaleMax: 0 }
 
@@ -147,18 +128,16 @@ SettingsPage {
              + name + " Min Frequency: " + range.min + " MHz\n"
              + name + " Max Frequency: " + range.max + " MHz\n"
              + name + " Scale Min Frequency: " + range.scaleMin + " MHz\n"
-             + name + " Scale Max Frequency: " + range.scaleMax + " MHz\n\n"
-             + "On the battery the firmware keeps its power limit by switching the frequency quickly between the lowest and the highest one (measured on Legion Pro 7: about 70 W, 400 <-> 4000 MHz, about 1.9 GHz on average), the charts show the drops. A maximum at the base frequency (CPU Freq Control, preset Base frequency) keeps the frequency even."
+             + name + " Scale Max Frequency: " + range.scaleMax + " MHz"
     }
 
     readonly property var performanceRange: (frequencyRange(performance))
     readonly property var efficientRange:   (frequencyRange(efficient))
-    readonly property var allRange:         efficient.length > 0 ? { min: Math.min(performanceRange.min, efficientRange.min), max: Math.max(performanceRange.max, efficientRange.max),
-                                                                     scaleMin: Math.min(performanceRange.scaleMin, efficientRange.scaleMin), scaleMax: Math.max(performanceRange.scaleMax, efficientRange.scaleMax) }
-                                                                 : performanceRange
+    readonly property var allRange:         efficient.length > 0
+        ? { min: Math.min(performanceRange.min, efficientRange.min), max: Math.max(performanceRange.max, efficientRange.max),
+            scaleMin: Math.min(performanceRange.scaleMin, efficientRange.scaleMin), scaleMax: Math.max(performanceRange.scaleMax, efficientRange.scaleMax) }
+        : performanceRange
 
-    // CPU power: energy difference (uJ) per the difference of the times the daemon read it (ms; not the time the data
-    // came: the delays of the delivery would read as power); an older daemon without it: the time the data came
     property real previousEnergy: -1
     property real previousTime: 0
     property real cpuPower: 0
@@ -168,7 +147,6 @@ SettingsPage {
         const now = hw.present("intel_power.energy_read_at_ms", hw.revision) ? Number(hw.value("intel_power.energy_read_at_ms", hw.revision)) : hw.receivedAt
         const elapsed = (now - previousTime) * 1000
 
-        // The energy counter wraps around (or is reset): no difference of that sample
         if (previousEnergy >= 0 && energy >= previousEnergy && elapsed > 0)
             cpuPower = Math.floor((energy - previousEnergy) / elapsed)
 
@@ -186,6 +164,9 @@ SettingsPage {
 
         for (let i = 0; i < temps.count; ++i)
             temps.itemAt(i).push(hw.value("legion.temps[" + i + "].temp_value", hw.revision) / 1000)
+
+        for (let i = 0; i < ccdTemps.count; ++i)
+            ccdTemps.itemAt(i).push(hw.value("cpu_die_temps[" + i + "].temp_value", hw.revision) / 1000)
 
         for (let i = 0; i < fans.count; ++i)
             fans.itemAt(i).push(hw.value("legion.fans[" + i + "].fan_speed", hw.revision))
@@ -217,8 +198,6 @@ SettingsPage {
     CpuFrequencyWindow {
         id: cpuWindow
 
-        // Assignments in both directions, closing the window unchecks the section
-        onOpenChanged: cpuSection.checked = open
         hwSource: hw
         infoSource: cpuInfo
         topologySource: topology
@@ -231,11 +210,9 @@ SettingsPage {
     GpuDetailsWindow {
         id: gpuWindow
 
-        onOpenChanged: gpuSection.checked = open
         nvmlSource: nvml
     }
 
-    // History of the charts kept by the daemon (HWMon): read once, it fills the charts when the page opens
     DataSource {
         id: hwHistory
 
@@ -245,8 +222,6 @@ SettingsPage {
 
     property bool historySeeded: false
 
-    // Once, with the history (the first load of the source is without the request: the data type is set before the
-    // request) and with all charts created (the temperatures and fans are made by repeaters from the data)
     function seedHistory() {
         const count = hwHistory.count("history.series", hwHistory.revision)
 
@@ -258,12 +233,30 @@ SettingsPage {
         const found  = []
 
         for (let i = 0; i < count; ++i) {
-            const name  = String(hwHistory.value("history.series[" + i + "].name", hwHistory.revision))
-            const chart = charts[name] ?? (name.startsWith("temp") ? temps.itemAt(Number(name.slice(4)))
-                                        : name.startsWith("fan") ? fans.itemAt(Number(name.slice(3))) : null)
+            const name = String(hwHistory.value("history.series[" + i + "].name", hwHistory.revision))
+            let chart = charts[name] ?? null
+
+            if (chart === null && name.startsWith("temp")) {
+                const idx = Number(name.slice(4))
+                if (idx >= hw.count("legion.temps", hw.revision))
+                    continue
+                chart = temps.itemAt(idx)
+            } else if (chart === null && name.startsWith("ccd_temp")) {
+                const idx = Number(name.slice(8))
+                if (idx >= hw.count("cpu_die_temps", hw.revision))
+                    continue
+                chart = ccdTemps.itemAt(idx)
+            } else if (chart === null && name.startsWith("fan")) {
+                const idx = Number(name.slice(3))
+                if (idx >= hw.count("legion.fans", hw.revision))
+                    continue
+                chart = fans.itemAt(idx)
+            } else if (chart === null) {
+                continue
+            }
 
             if (chart === null || chart === undefined)
-                return      // not created yet: again with the next data
+                return
 
             found.push({ chart: chart, values: hwHistory.repeatedValues("history.series[" + i + "].values", hwHistory.revision) })
         }
@@ -276,11 +269,9 @@ SettingsPage {
 
     Connections {
         target: hwHistory
-
         function onMessageChanged() { Qt.callLater(page.seedHistory) }
     }
 
-    // History of the power of the NVIDIA GPU kept by the daemon (NvidiaNvml, while NVML is open): read once
     DataSource {
         id: nvmlHistory
 
@@ -302,7 +293,6 @@ SettingsPage {
 
     Connections {
         target: nvmlHistory
-
         function onMessageChanged() { Qt.callLater(page.seedGpuHistory) }
     }
 
@@ -311,67 +301,114 @@ SettingsPage {
         Qt.callLater(page.seedGpuHistory)
     }
 
-    // Time window of all charts (seconds, 0 = the last 100 live samples); 30 min only when the daemon keeps 30 minutes
     property int historyWindow: 0
-
     readonly property int historyMinutes: Number(hw.value("history_minutes", hw.revision) ?? 10)
 
     onHistoryMinutesChanged: if (historyWindow > historyMinutes * 60) historyWindow = historyMinutes * 60
 
-    RowLayout {
+    // Fluent card wrapper around live telemetry
+    Section {
         Layout.fillWidth: true
+        title: ""
 
-        Item {
+        ColumnLayout {
             Layout.fillWidth: true
-        }
+            spacing: 10
 
-        Label {
-            text: "Time window"
-            color: theme.text
-        }
-
-        ThemedComboBox {
-            id: windowCombo
-
-            readonly property var windows: page.historyMinutes >= 30 ? [0, 600, 1800] : [0, 600]
-
-            implicitWidth: 140
-            model: page.historyMinutes >= 30 ? ["1 min (live)", "10 min", "30 min"] : ["1 min (live)", "10 min"]
-            currentIndex: windows.indexOf(page.historyWindow)
-            onModelChanged: currentIndex = Qt.binding(() => windowCombo.windows.indexOf(page.historyWindow))
-            onActivated: index => page.historyWindow = windows[index]
-
-            ThemedToolTip {
-                visible: parent.hovered
-                delay: 500
-                text: "Time window of the charts: 1 min shows every live sample, 10 min (and 30 min when the daemon keeps 30 minutes, Settings → History of the HW monitor) the history of the daemon (a sample every second while the power statistics are collected) – every bar is the maximum of its part, the peaks stay visible."
-            }
-        }
-    }
-
-    // All groups in one row, the width is divided by the number of the charts (charts of the same width):
-    // tiny preferred widths, the whole width is distributed by the stretch factors
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: 12
-
-        Section {
-            id: cpuSection
-
-            title: "CPU Details"
-            Layout.horizontalStretchFactor: page.hybrid ? 3 : 1
-            Layout.preferredWidth: page.hybrid ? 3 : 1
-            checkable: true
-            onCheckedChanged: cpuWindow.open = checked
-            Layout.fillWidth: true
-
+            // Top bar: Live Sensors label, CCD delta chip (when dual-CCD), Details launchers, Time window selector
             RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Label {
+                    text: "Live Telemetry"
+                    font.bold: true
+                    font.pixelSize: theme.fontPixelSize + 1
+                    color: theme.text
+                }
+
+                // Dual-CCD quick delta pill (e.g. "CCD1 48°C · CCD2 51°C")
+                Rectangle {
+                    visible: hw.count("cpu_die_temps", hw.revision) >= 2
+                    implicitHeight: 24
+                    implicitWidth: ccdSummaryRow.implicitWidth + 16
+                    radius: 12
+                    color: Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.12)
+                    border.width: 1
+                    border.color: Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.35)
+
+                    Row {
+                        id: ccdSummaryRow
+                        anchors.centerIn: parent
+                        spacing: 8
+
+                        Repeater {
+                            model: hw.count("cpu_die_temps", hw.revision)
+
+                            delegate: Label {
+                                required property int index
+                                readonly property string lbl: String(hw.value("cpu_die_temps[" + index + "].temp_label", hw.revision) ?? "")
+                                readonly property int    val: Math.round(Number(hw.value("cpu_die_temps[" + index + "].temp_value", hw.revision) ?? 0) / 1000)
+
+                                text: lbl + " " + val + "°C"
+                                font.pixelSize: theme.fontPixelSize - 2
+                                font.bold: true
+                                color: val >= 90 ? theme.danger : val >= 75 ? theme.warning : (index === 0 ? "#4cc2ff" : "#f59e0b")
+                            }
+                        }
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                ThemedButton {
+                    text: "CPU Details ↗"
+                    checked: cpuWindow.open
+                    onClicked: cpuWindow.open = !cpuWindow.open
+                }
+
+                ThemedButton {
+                    visible: page.dgpuShown
+                    text: "GPU Details ↗"
+                    checked: gpuWindow.open
+                    onClicked: gpuWindow.open = !gpuWindow.open
+                }
+
+                ThemedComboBox {
+                    id: windowCombo
+
+                    readonly property var windows: page.historyMinutes >= 30 ? [0, 600, 1800] : [0, 600]
+
+                    implicitWidth: 132
+                    model: page.historyMinutes >= 30 ? ["1 min (live)", "10 min", "30 min"] : ["1 min (live)", "10 min"]
+                    currentIndex: windows.indexOf(page.historyWindow)
+                    onModelChanged: currentIndex = Qt.binding(() => windowCombo.windows.indexOf(page.historyWindow))
+                    onActivated: index => page.historyWindow = windows[index]
+
+                    ThemedToolTip {
+                        visible: parent.hovered
+                        delay: 450
+                        text: "Time window of the telemetry charts (1 min live samples, or 10 / 30 min peak-preserving daemon history)."
+                    }
+                }
+            }
+
+            // Responsive telemetry chart grid
+            GridLayout {
+                id: telemetryGrid
+
+                Layout.fillWidth: true
+                columns: Math.max(2, Math.min(6, Math.floor((width + columnSpacing) / (175 + columnSpacing))))
+                columnSpacing: 8
+                rowSpacing: 8
+
                 HistoryChart {
                     id: cpuAverage
                     windowSeconds: page.historyWindow
                     Layout.fillWidth: true
                     twoLines: true
-                    title: "Avg [%1 MHz]"
+                    seriesColor: "#4cc2ff"
+                    title: "CPU Clock [%1 MHz]"
                     fieldWidth: 4
                     minimum: page.allRange.min
                     maximum: page.allRange.max
@@ -384,6 +421,7 @@ SettingsPage {
                     visible: page.hybrid
                     Layout.fillWidth: true
                     twoLines: true
+                    seriesColor: "#38bdf8"
                     title: "P-Core [%1 MHz]"
                     fieldWidth: 4
                     minimum: page.performanceRange.min
@@ -397,35 +435,24 @@ SettingsPage {
                     visible: page.hybrid
                     Layout.fillWidth: true
                     twoLines: true
+                    seriesColor: "#818cf8"
                     title: "E-Core [%1 MHz]"
                     fieldWidth: 4
                     minimum: page.efficientRange.min
                     maximum: page.efficientRange.max
                     tooltip: page.frequencyText("E-Core", Math.round(value), page.efficientRange)
                 }
-            }
-        }
 
-        Section {
-            id: gpuSection
-
-            title: "GPU details"
-            Layout.horizontalStretchFactor: 1 + (page.dgpuShown ? 1 : 0) + (page.igpuShown ? 1 : 0)
-            Layout.preferredWidth: 1 + (page.dgpuShown ? 1 : 0) + (page.igpuShown ? 1 : 0)
-            checkable: page.dgpuShown
-            onCheckedChanged: gpuWindow.open = checked
-            Layout.fillWidth: true
-
-            RowLayout {
                 HistoryChart {
                     id: cpuPowerChart
                     windowSeconds: page.historyWindow
                     Layout.fillWidth: true
                     twoLines: true
+                    seriesColor: "#a855f7"
                     title: "CPU Power [%1 W]"
                     minimum: 0
                     maximum: 250
-                    tooltip: (cpuInfo.value("cpu_model", cpuInfo.revision)) + "\nPower : " + Math.round(value) + " W\nPower min: 0 W\nPower max: 250 W"
+                    tooltip: (cpuInfo.value("cpu_model", cpuInfo.revision)) + "\nPower: " + Math.round(value) + " W\nRange: 0 – 250 W"
                 }
 
                 HistoryChart {
@@ -434,43 +461,32 @@ SettingsPage {
                     visible: page.dgpuShown
                     Layout.fillWidth: true
                     twoLines: true
+                    seriesColor: "#3fb950"
                     title: "GPU Power [%1 W]"
                     minimum: 0
-                    maximum: (nvml.value("hardware_monitor.power.max_value", nvml.revision) / 1000)
+                    maximum: Math.max(10, nvml.value("hardware_monitor.power.max_value", nvml.revision) / 1000)
                     tooltip: (nvml.value("gpu_suspended", nvml.revision)) ? nvml.value("name", nvml.revision) + "\nGPU is suspended (power saving)"
-                           : nvml.value("name", nvml.revision) + "\nPower: " + Math.round(value) + " W\nPower min: " + Math.round(nvml.value("hardware_monitor.power.min_value", nvml.revision) / 1000)
-                             + " W\nPower max: " + Math.round(nvml.value("hardware_monitor.power.max_value", nvml.revision) / 1000) + " W"
+                           : nvml.value("name", nvml.revision) + "\nPower: " + Math.round(value) + " W\nRange: "
+                             + Math.round(nvml.value("hardware_monitor.power.min_value", nvml.revision) / 1000)
+                             + " – " + Math.round(nvml.value("hardware_monitor.power.max_value", nvml.revision) / 1000) + " W"
                 }
 
-                // Load of the integrated GPU: the time its render engine works (it sleeps between the frames, the display
-                // is shown also while it sleeps)
                 HistoryChart {
                     id: igpuChart
                     windowSeconds: page.historyWindow
                     visible: page.igpuShown
                     Layout.fillWidth: true
                     twoLines: true
-                    title: "iGPU [%1 %]"
+                    seriesColor: "#2dd4bf"
+                    title: "iGPU Load [%1 %]"
                     minimum: 0
                     maximum: 100
                     tooltip: "Integrated GPU (" + (igpu.value("driver", igpu.revision) ?? "") + ")\nLoad: " + Math.round(value) + " %"
                              + "\nFrequency: " + (igpu.value("current_freq", igpu.revision) ?? 0) + " MHz"
-                             + "\nLimits set: " + (igpu.value("min_freq", igpu.revision) ?? 0) + " – " + (igpu.value("max_freq", igpu.revision) ?? 0) + " MHz"
-                             + "\nHardware range: " + (igpu.value("min_limit", igpu.revision) ?? 0) + " – " + (igpu.value("max_limit", igpu.revision) ?? 0) + " MHz"
-                             + "\n\nLoad: the share of the time the render engine works; between the frames it sleeps (the display is shown also then)."
-                             + (igpu.value("driver", igpu.revision) === "amdgpu" ? "" : " A frequency of 0 MHz: it sleeps right now.")
+                             + "\nLimits: " + (igpu.value("min_freq", igpu.revision) ?? 0) + " – " + (igpu.value("max_freq", igpu.revision) ?? 0) + " MHz"
                 }
-            }
-        }
 
-        Section {
-            title: "Temperatures"
-            visible: temps.count > 0
-            Layout.horizontalStretchFactor: Math.max(temps.count, 1)
-            Layout.preferredWidth: Math.max(temps.count, 1)
-            Layout.fillWidth: true
-
-            RowLayout {
+                // Legion EC Temperatures (CPU, GPU, SYS)
                 Repeater {
                     id: temps
 
@@ -480,31 +496,45 @@ SettingsPage {
                         required property int index
 
                         windowSeconds: page.historyWindow
-
-                        readonly property string label: hw.value("legion.temps[" + index + "].temp_label", hw.revision)
+                        readonly property string label: String(hw.value("legion.temps[" + index + "].temp_label", hw.revision) ?? "")
 
                         Layout.fillWidth: true
-
                         twoLines: true
-                        title: label + " [%1 °C]"
+                        seriesColor: label.toUpperCase().indexOf("GPU") >= 0 ? "#3fb950" : "#38bdf8"
+                        title: label.replace(" Temperature", " Temp") + " [%1 °C]"
                         minimum: 30
                         maximum: 110
                         warning: 75
                         critical: 90
-                        tooltip: label + ": " + Math.round(value) + " °C\n" + label + " min: 30 °C\n" + label + " max: 100 °C"
+                        tooltip: label + ": " + Math.round(value) + " °C\nWarning: 75 °C · Critical: 90 °C"
                     }
                 }
-            }
-        }
 
-        Section {
-            title: "FANs"
-            visible: fans.count > 0
-            Layout.horizontalStretchFactor: Math.max(fans.count, 1)
-            Layout.preferredWidth: Math.max(fans.count, 1)
-            Layout.fillWidth: true
+                // AMD Ryzen per-CCD die temperatures (Tccd1, Tccd2, ...)
+                Repeater {
+                    id: ccdTemps
 
-            RowLayout {
+                    model: (hw.count("cpu_die_temps", hw.revision))
+
+                    delegate: HistoryChart {
+                        required property int index
+
+                        windowSeconds: page.historyWindow
+                        readonly property string label: String(hw.value("cpu_die_temps[" + index + "].temp_label", hw.revision) ?? "")
+
+                        Layout.fillWidth: true
+                        twoLines: true
+                        seriesColor: index === 0 ? "#4cc2ff" : "#f97316"
+                        title: label + " [%1 °C]"
+                        minimum: 30
+                        maximum: 105
+                        warning: 80
+                        critical: 92
+                        tooltip: "AMD Die Sensor " + label + ": " + Math.round(value) + " °C\nWarning: 80 °C · Critical: 92 °C"
+                    }
+                }
+
+                // Legion Fans
                 Repeater {
                     id: fans
 
@@ -514,20 +544,18 @@ SettingsPage {
                         required property int index
 
                         windowSeconds: page.historyWindow
-
-                        readonly property string label: hw.value("legion.fans[" + index + "].fan_label", hw.revision)
+                        readonly property string label: String(hw.value("legion.fans[" + index + "].fan_label", hw.revision) ?? "")
                         readonly property int    speedMin: hw.value("legion.fans[" + index + "].fan_speed_min", hw.revision)
                         readonly property int    speedMax: hw.value("legion.fans[" + index + "].fan_speed_max", hw.revision) + 100
 
                         Layout.fillWidth: true
-
                         twoLines: true
+                        seriesColor: "#60a5fa"
                         title: label + " [%1 RPM]"
                         minimum: speedMin
                         maximum: speedMax
-                        // High speed is only loud, not a failure: warning only
                         warning: speedMin + (speedMax - 100 - speedMin) * 0.85
-                        tooltip: "Fan " + label + " Speed: " + Math.round(value) + " RPM\nFan " + label + " Speed min: " + speedMin + " RPM\nFan " + label + " Speed max: " + speedMax + " RPM"
+                        tooltip: label + ": " + Math.round(value) + " RPM\nRange: " + speedMin + " – " + speedMax + " RPM"
                     }
                 }
             }

@@ -1,58 +1,72 @@
 // SPDX-License-Identifier: GPL-2.0
-// Rolling bar chart of the last 100 values the same as HWMonitor of the widget pages (or of a longer window: the history
-// of a value per second, 100 bars of the maximum of their part, the peaks stay visible):
-// gray background, white bars (orange / red above the warning / critical thresholds), grid with axis labels (values, time),
-// title with the current value ("%1" in the title), tool tip
+// Modern Fluent smooth antialiased gradient area chart for live & daemon-history telemetry:
+//  - Crisp theme-aware dark/light card surface with subtle 1px border,
+//  - Compact header with metric name and bold live value tinted by normal/warning/critical level,
+//  - Smooth polyline + vertical translucent gradient fill + live point dot,
+//  - Supports both 1-min live ring buffer and 10/30-min peak-preserving daemon history windows.
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 
 Rectangle {
     id: chart
 
-    property string title           // e.g. "CPU Power [%1 W]"
+    property string title                // e.g. "CPU Power [%1 W]"
     property real   minimum: 0
     property real   maximum: 100
     property string tooltip
-    property int    fieldWidth: 0   // value padded with zeros to the width (frequencies: 4)
-    property bool   twoLines: false // name and value ("[%1 ...]") on two lines, narrow charts in one row
-    property int    sampleInterval: 500 // ms between the samples (time axis: samples * interval)
+    property int    fieldWidth: 0        // zero-padded width (frequencies: 4)
+    property bool   twoLines: false      // name & value stacked or inline
+    property int    sampleInterval: 500  // ms between live samples
+    property color  seriesColor: theme.accent
 
-    // Thresholds of the values (NaN = none): bars and the value above warning orange, above critical red
+    // Thresholds (NaN = disabled): above warning -> amber, above critical -> red
     property real   warning: NaN
     property real   critical: NaN
 
-    // Colors of the levels: bars (on the gray background) and the value text (darker, readable on the gray)
-    readonly property var barColors:  ({ "normal": "white", "warning": "#ffb347", "critical": "#ff5c5c" })
-    readonly property var textColors: ({ "normal": "black", "warning": "#7a3e00", "critical": "#9a0000" })
-
-    function level(value) {
-        if (!isNaN(critical) && value >= critical)
+    function level(val) {
+        if (!isNaN(critical) && val >= critical)
             return "critical"
-
-        if (!isNaN(warning) && value >= warning)
+        if (!isNaN(warning) && val >= warning)
             return "warning"
-
         return "normal"
     }
 
-    readonly property string valueText: chart.fieldWidth > 0 ? String(Math.round(chart.value)).padStart(chart.fieldWidth,"0") : String(Math.round(chart.value))
+    function levelColor(lvl) {
+        if (lvl === "critical") return theme.danger
+        if (lvl === "warning")  return theme.warning
+        return chart.seriesColor
+    }
+
+    readonly property string currentLevel: level(chart.value)
+    readonly property color  activeColor:  levelColor(currentLevel)
+
+    readonly property string valueText: chart.fieldWidth > 0
+        ? String(Math.round(chart.value)).padStart(chart.fieldWidth, "0")
+        : String(Math.round(chart.value))
+
+    readonly property string metricName: {
+        const idx = chart.title.indexOf(" [")
+        return idx >= 0 ? chart.title.substring(0, idx) : chart.title
+    }
+
+    readonly property string metricValueWithUnit: {
+        const idx = chart.title.indexOf(" [")
+        if (idx < 0)
+            return chart.valueText
+        return chart.title.substring(idx + 2).replace("]", "").arg(chart.valueText)
+    }
 
     readonly property int samples: 100
     property var          history: []
     property real         value: minimum
 
-    // Window of the chart: 0 = the last 100 live samples, otherwise seconds of the long history (600, 1800)
     property int          windowSeconds: 0
 
-    // Long history: a value per second (the maximum of the live samples of the second), filled by seed() with the
-    // history of the daemon when the page opens
     readonly property int longSamples: 1800
     property var          longHistory: []
     property real         pendingMax: NaN
     property int          pendingMs: 0
-
-    // Seconds since the oldest value (also the dropped ones): the parts of a long window are fixed in this time, a bar
-    // keeps its seconds and the chart moves by one bar per part (as the live chart by one sample)
     property int          totalSeconds: 0
 
     function seed(values) {
@@ -65,7 +79,6 @@ Rectangle {
         value = newValue
 
         const values = history.length === samples ? history.slice(1) : history.slice()
-
         values.push(newValue)
         history = values
 
@@ -73,7 +86,9 @@ Rectangle {
         pendingMs += sampleInterval
 
         if (pendingMs >= 1000) {
-            const seconds = longHistory.length >= longSamples ? longHistory.slice(longHistory.length - longSamples + 1) : longHistory.slice()
+            const seconds = longHistory.length >= longSamples
+                ? longHistory.slice(longHistory.length - longSamples + 1)
+                : longHistory.slice()
 
             seconds.push(pendingMax)
             longHistory = seconds
@@ -85,14 +100,12 @@ Rectangle {
         canvas.requestPaint()
     }
 
-    // Bars of the window: the live samples, or the long history in 100 parts of a fixed time (the maximum of a part, NaN
-    // without values), the newest part (still filling) on the right
     function bars() {
         if (windowSeconds <= 0)
             return history
 
         const part = Math.max(1, Math.round(windowSeconds / samples))
-        const first = totalSeconds - longHistory.length         // seconds of longHistory[0]
+        const first = totalSeconds - longHistory.length
         const lastPart = Math.floor((totalSeconds - 1) / part)
         const result = []
 
@@ -101,7 +114,6 @@ Rectangle {
 
             for (let second = bar * part; second < (bar + 1) * part; ++second) {
                 const index = second - first
-
                 if (index >= 0 && index < longHistory.length && !isNaN(longHistory[index]))
                     max = isNaN(max) ? longHistory[index] : Math.max(max, longHistory[index])
             }
@@ -113,159 +125,275 @@ Rectangle {
     }
 
     onWindowSecondsChanged: canvas.requestPaint()
+    onWarningChanged:       canvas.requestPaint()
+    onCriticalChanged:      canvas.requestPaint()
+    onMinimumChanged:       canvas.requestPaint()
+    onMaximumChanged:       canvas.requestPaint()
+    onSeriesColorChanged:   canvas.requestPaint()
 
-    // Narrow charts in one row of the HW monitor, a too long title is elided (the tool tip has the whole text)
-    implicitWidth: 80
-    implicitHeight: twoLines ? 130 : 110
+    Connections {
+        target: theme
+        function onChanged() { canvas.requestPaint() }
+    }
 
-    onWarningChanged: canvas.requestPaint()
-    onCriticalChanged: canvas.requestPaint()
+    implicitWidth: 110
+    implicitHeight: twoLines ? 126 : 108
 
-    onMinimumChanged: canvas.requestPaint()
-    onMaximumChanged: canvas.requestPaint()
+    radius: theme.radius
+    color: theme.chartBackground
+    border.width: 1
+    border.color: currentLevel === "critical" ? Qt.rgba(theme.danger.r, theme.danger.g, theme.danger.b, 0.65)
+                : currentLevel === "warning"  ? Qt.rgba(theme.warning.r, theme.warning.g, theme.warning.b, 0.5)
+                : hover.hovered ? Qt.rgba(activeColor.r, activeColor.g, activeColor.b, 0.45)
+                : theme.groupBorder
 
-    // Colors of the widget page (QChart background 0x999999, white bar set), not part of the themes
-    color: "#999999"
-    radius: 4
-
-    // Title: one line ("Core Clock [1565 MHz]"), or in narrow charts the name and below it the current value
-    // in a larger bold font ("Avg" / "2326 MHz"), the value in the color of its level
-    Column {
-        id: titleText
+    // Header: metric name + bold value
+    Item {
+        id: header
 
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.margins: 4
+        anchors.topMargin: 7
+        anchors.leftMargin: 9
+        anchors.rightMargin: 9
+        height: chart.twoLines ? stackedHeader.implicitHeight : inlineHeader.implicitHeight
 
-        Text {
-            width: parent.width
+        Column {
+            id: stackedHeader
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            visible: chart.twoLines
+            spacing: 1
+
+            RowLayout {
+                width: parent.width
+                spacing: 5
+
+                Rectangle {
+                    implicitWidth: 7
+                    implicitHeight: 7
+                    radius: 3.5
+                    color: chart.activeColor
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    text: chart.metricName
+                    font.pixelSize: Math.max(10, theme.fontPixelSize - 2)
+                    color: theme.subtext
+                }
+            }
+
+            Text {
+                width: parent.width
+                elide: Text.ElideRight
+                text: chart.metricValueWithUnit
+                font.pixelSize: theme.fontPixelSize + 3
+                font.bold: true
+                color: chart.currentLevel === "normal" ? theme.text : chart.activeColor
+            }
+        }
+
+        RowLayout {
+            id: inlineHeader
+
+            anchors.left: parent.left
+            anchors.right: parent.right
             visible: !chart.twoLines
+            spacing: 5
 
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
+            Rectangle {
+                implicitWidth: 7
+                implicitHeight: 7
+                radius: 3.5
+                color: chart.activeColor
+            }
 
-            text: chart.title.arg(chart.valueText)
-            font.pixelSize: theme.fontPixelSize
-            color: chart.textColors[chart.level(chart.value)]
-        }
+            Text {
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+                text: chart.metricName
+                font.pixelSize: Math.max(11, theme.fontPixelSize - 1)
+                color: theme.subtext
+            }
 
-        Text {
-            width: parent.width
-            visible: chart.twoLines
-
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
-
-            text: chart.title.split(" [")[0]
-            font.pixelSize: theme.fontPixelSize
-            color: "black"
-        }
-
-        Text {
-            width: parent.width
-            visible: chart.twoLines
-
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
-
-            // "[%1 MHz]" -> "2326 MHz"
-            text: chart.title.indexOf(" [") >= 0 ? chart.title.substring(chart.title.indexOf(" [") + 2).replace("]", "").arg(chart.valueText) : ""
-            font.pixelSize: theme.fontPixelSize + 3
-            font.bold: true
-            color: chart.textColors[chart.level(chart.value)]
+            Text {
+                text: chart.metricValueWithUnit
+                font.pixelSize: theme.fontPixelSize
+                font.bold: true
+                color: chart.currentLevel === "normal" ? theme.text : chart.activeColor
+            }
         }
     }
 
     Canvas {
         id: canvas
 
-        anchors.top: titleText.bottom
+        anchors.top: header.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.margins: 5
+        anchors.topMargin: 4
+        anchors.leftMargin: 6
+        anchors.rightMargin: 7
+        anchors.bottomMargin: 5
 
+        antialiasing: true
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
 
+        function rgbaStr(c, a) {
+            return "rgba(" + Math.round(c.r * 255) + "," + Math.round(c.g * 255) + "," + Math.round(c.b * 255) + "," + a + ")"
+        }
+
         onPaint: {
-            const context = getContext("2d")
+            const ctx = getContext("2d")
             const range = Math.max(chart.maximum - chart.minimum, 1)
 
-            context.clearRect(0,0,width,height)
+            ctx.clearRect(0, 0, width, height)
+            if (width <= 8 || height <= 16)
+                return
 
-            // Axis labels in a small font: values of the grid rows on the left, time under the plot
             const decimals = chart.maximum - chart.minimum < 4 ? 1 : 0
-            const values = []
+            const yTicks = [
+                chart.maximum.toFixed(decimals),
+                ((chart.maximum + chart.minimum) / 2).toFixed(decimals),
+                chart.minimum.toFixed(decimals)
+            ]
 
-            for (let line = 0; line <= 4; ++line)
-                values.push((chart.maximum - (chart.maximum - chart.minimum) * line / 4).toFixed(decimals))
-
-            context.font = "9px sans-serif"
-            context.fillStyle = "#202020"
+            ctx.font = "9px sans-serif"
+            ctx.fillStyle = rgbaStr(theme.chartAxisText, 1.0)
 
             let labelWidth = 0
+            for (const txt of yTicks)
+                labelWidth = Math.max(labelWidth, ctx.measureText(txt).width)
 
-            for (const text of values)
-                labelWidth = Math.max(labelWidth, context.measureText(text).width)
-
-            // Plot area right of the value labels and above the time labels
-            const left = Math.ceil(labelWidth) + 3
+            const left = Math.ceil(labelWidth) + 5
             const top = 5
-            const bottom = height - 11
-            const plotWidth = Math.max(width - left, 1)
-            const plotHeight = Math.max(bottom - top, 1)
+            const bottom = height - 12
+            const plotW = Math.max(width - left - 2, 1)
+            const plotH = Math.max(bottom - top, 1)
 
-            context.textAlign = "right"
-            context.textBaseline = "middle"
+            // Y axis labels (top, mid, bottom)
+            ctx.textAlign = "right"
+            ctx.textBaseline = "middle"
+            for (let i = 0; i < 3; ++i)
+                ctx.fillText(yTicks[i], left - 4, top + plotH * i / 2)
 
-            for (let line = 0; line <= 4; ++line)
-                context.fillText(values[line], left - 3, top + plotHeight * line / 4)
+            // Subtle horizontal gridlines
+            ctx.strokeStyle = rgbaStr(theme.chartGrid, 0.85)
+            ctx.lineWidth = 1
+            ctx.beginPath()
+            for (let i = 0; i <= 2; ++i) {
+                const y = Math.round(top + plotH * i / 2) + 0.5
+                ctx.moveTo(left, y)
+                ctx.lineTo(left + plotW, y)
+            }
+            ctx.stroke()
 
-            context.textBaseline = "top"
-            context.textAlign = "left"
-            context.fillText(chart.windowSeconds > 0 ? "-" + Math.round(chart.windowSeconds / 60) + " min"
-                                                     : "-" + Math.round(chart.samples * chart.sampleInterval / 1000) + " s", left, bottom + 2)
-            context.textAlign = "right"
-            context.fillText("0 s", width, bottom + 2)
-
-            // Grid: 4 rows of the value axis, columns of about the same size (square cells in narrow and wide charts)
-            context.strokeStyle = "#b8b8b8"
-            context.lineWidth = 1
-            context.beginPath()
-
-            for (let line = 0; line <= 4; ++line) {
-                const y = Math.round(top + plotHeight * line / 4) + 0.5
-                context.moveTo(left,y)
-                context.lineTo(left + plotWidth,y)
+            // Optional warning threshold hairline
+            if (!isNaN(chart.warning) && chart.warning > chart.minimum && chart.warning < chart.maximum) {
+                const wy = Math.round(top + plotH * (1 - (chart.warning - chart.minimum) / range)) + 0.5
+                ctx.save()
+                ctx.strokeStyle = rgbaStr(theme.warning, 0.35)
+                ctx.setLineDash([3, 3])
+                ctx.beginPath()
+                ctx.moveTo(left, wy)
+                ctx.lineTo(left + plotW, wy)
+                ctx.stroke()
+                ctx.restore()
             }
 
-            const columns = Math.max(1, Math.round(plotWidth / Math.max(plotHeight / 4, 1)))
+            // Time labels
+            ctx.fillStyle = rgbaStr(theme.chartAxisText, 0.9)
+            ctx.textBaseline = "top"
+            ctx.textAlign = "left"
+            ctx.fillText(chart.windowSeconds > 0 ? "-" + Math.round(chart.windowSeconds / 60) + "m"
+                                                 : "-" + Math.round(chart.samples * chart.sampleInterval / 1000) + "s", left, bottom + 2)
+            ctx.textAlign = "right"
+            ctx.fillText("now", left + plotW, bottom + 2)
 
-            for (let line = 0; line <= columns; ++line) {
-                const x = left + Math.min(Math.round(plotWidth * line / columns), plotWidth - 1) + 0.5
-                context.moveTo(x,top)
-                context.lineTo(x,top + plotHeight)
+            // Plot smooth polyline + vertical gradient fill
+            const data = chart.bars()
+            if (data.length === 0)
+                return
+
+            const stepX = chart.samples > 1 ? plotW / (chart.samples - 1) : plotW
+            const offset = chart.samples - data.length
+            const strokeCol = chart.activeColor
+
+            const toX = idx => left + (offset + idx) * stepX
+            const toY = val => {
+                const norm = Math.max(0, Math.min(1, (val - chart.minimum) / range))
+                return top + plotH * (1 - norm)
             }
 
-            context.stroke()
+            const grad = ctx.createLinearGradient(0, top, 0, bottom)
+            grad.addColorStop(0.0, rgbaStr(strokeCol, theme.dark ? 0.34 : 0.25))
+            grad.addColorStop(1.0, rgbaStr(strokeCol, 0.01))
 
-            // Newest value on the right
-            const bars = chart.bars()
-            const barWidth = plotWidth / chart.samples
-            const offset = chart.samples - bars.length
+            // Draw contiguous segments separated by NaN gaps
+            let segStart = -1
+            let lastPt = null
 
-            // Bar of every sample in the color of its level (warning / critical history is visible), none without a value
-            for (let i = 0; i < bars.length; ++i) {
-                if (isNaN(bars[i]))
-                    continue
+            const flushSegment = (startIdx, endIdx) => {
+                if (endIdx < startIdx)
+                    return
 
-                const level = Math.max(0, Math.min(1, (bars[i] - chart.minimum) / range))
-                const barHeight = level * plotHeight
+                // Area fill
+                ctx.beginPath()
+                ctx.moveTo(toX(startIdx), bottom)
+                for (let j = startIdx; j <= endIdx; ++j)
+                    ctx.lineTo(toX(j), toY(data[j]))
+                ctx.lineTo(toX(endIdx), bottom)
+                ctx.closePath()
+                ctx.fillStyle = grad
+                ctx.fill()
 
-                context.fillStyle = chart.barColors[chart.level(bars[i])]
-                context.fillRect(left + (offset + i) * barWidth, top + plotHeight - barHeight, Math.max(barWidth, 1), barHeight)
+                // Crisp antialiased curve stroke
+                ctx.beginPath()
+                for (let j = startIdx; j <= endIdx; ++j) {
+                    const px = toX(j)
+                    const py = toY(data[j])
+                    if (j === startIdx) ctx.moveTo(px, py)
+                    else                ctx.lineTo(px, py)
+                }
+                ctx.strokeStyle = rgbaStr(strokeCol, 1.0)
+                ctx.lineWidth = 1.75
+                ctx.lineJoin = "round"
+                ctx.lineCap = "round"
+                ctx.stroke()
+
+                lastPt = { x: toX(endIdx), y: toY(data[endIdx]) }
+            }
+
+            for (let i = 0; i < data.length; ++i) {
+                if (isNaN(data[i])) {
+                    if (segStart >= 0) {
+                        flushSegment(segStart, i - 1)
+                        segStart = -1
+                    }
+                } else if (segStart < 0) {
+                    segStart = i
+                }
+            }
+            if (segStart >= 0)
+                flushSegment(segStart, data.length - 1)
+
+            // Live glow dot at latest sample
+            if (lastPt !== null) {
+                ctx.beginPath()
+                ctx.arc(lastPt.x, lastPt.y, 4.5, 0, Math.PI * 2)
+                ctx.fillStyle = rgbaStr(strokeCol, 0.28)
+                ctx.fill()
+
+                ctx.beginPath()
+                ctx.arc(lastPt.x, lastPt.y, 2.3, 0, Math.PI * 2)
+                ctx.fillStyle = rgbaStr(strokeCol, 1.0)
+                ctx.fill()
             }
         }
     }

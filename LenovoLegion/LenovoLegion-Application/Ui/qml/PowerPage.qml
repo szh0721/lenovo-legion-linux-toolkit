@@ -2,6 +2,8 @@
 // Page of the generic GUI (Lenovo driver): CPU and GPU power limits, the same data as PowerControl of the widget pages
 // (UiDesign.md), power profiles are in PowerProfilesPanel, the fan curve in FanCurvePage
 import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
 import LenovoLegion.Ui 1.0
 
 SettingsPage {
@@ -102,6 +104,39 @@ SettingsPage {
              + (boost > 0 ? ", up to " + Math.round(total) + " W with Dynamic Boost (+" + boost + " W)" : "")
     }
 
+    // Notice when not in Custom thermal mode
+    Rectangle {
+        Layout.fillWidth: true
+        Layout.columnSpan: page.columns
+        visible: power.available && !customMode
+        implicitHeight: modeHintRow.implicitHeight + 16
+        radius: theme.radius
+        color: Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.10)
+        border.width: 1
+        border.color: Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.35)
+
+        RowLayout {
+            id: modeHintRow
+            anchors.fill: parent
+            anchors.margins: 8
+            spacing: 10
+
+            Label {
+                text: "ℹ"
+                font.bold: true
+                color: theme.accent
+            }
+
+            Label {
+                Layout.fillWidth: true
+                text: "Viewing preset defaults of the active power mode. Switch to Custom mode (Dashboard or Fn+Q) to edit power limits and range offsets."
+                color: theme.subtext
+                font.pixelSize: theme.fontPixelSize - 1
+                wrapMode: Text.Wrap
+            }
+        }
+    }
+
     // Limits can be changed only in the custom thermal mode, order the same as PowerControl
     Section {
         id: cpuSection
@@ -157,5 +192,50 @@ SettingsPage {
         }
 
         presets: (profilePresets(gpuPower,gpuSection.limits))
+    }
+
+    // LLT GodMode Advanced equivalent: signed offsets expanding/shifting custom-mode continuous slider bounds
+    Section {
+        id: offsetSection
+
+        Layout.columnSpan: page.columns
+        title: "Advanced · Power Limit Range Offsets"
+        applyBar: true
+        enabled: customMode
+        source: cpuPower
+
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: warningRow.implicitHeight + 16
+            radius: theme.inputRadius
+            color: Qt.rgba(theme.warning.r, theme.warning.g, theme.warning.b, 0.10)
+            border.width: 1
+            border.color: Qt.rgba(theme.warning.r, theme.warning.g, theme.warning.b, 0.40)
+
+            RowLayout {
+                id: warningRow
+                anchors.fill: parent
+                anchors.margins: 8
+                spacing: 10
+
+                Label {
+                    Layout.alignment: Qt.AlignTop
+                    text: "⚠"
+                    font.pixelSize: theme.fontPixelSize + 3
+                    color: theme.warning
+                }
+
+                Label {
+                    Layout.fillWidth: true
+                    text: "Shifts the minimum and maximum bounds of continuous Custom Mode CPU/GPU sliders (matching Lenovo Legion Toolkit GodMode Min/Max Value Offset). Applies after clicking Apply; hardware and EC safeguards still enforce absolute safety ceilings."
+                    color: theme.subtext
+                    font.pixelSize: theme.fontPixelSize - 1
+                    wrapMode: Text.Wrap
+                }
+            }
+        }
+
+        Field { source: cpuPower; path: "min_value_offset" }
+        Field { source: cpuPower; path: "max_value_offset" }
     }
 }

@@ -2,6 +2,8 @@
 // Page of the generic GUI (standard interfaces): Intel P-State, AMD P-State, uncore frequency, TCC offset and CPU voltage offsets, the same data as OtherControl and OffsetsControl
 // of the widget pages (UiDesign.md)
 import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
 import LenovoLegion.Ui 1.0
 
 SettingsPage {
@@ -19,11 +21,58 @@ SettingsPage {
     }
 
     // AMD P-State (amd-pstate): mode, boost, energy performance preference, preferred core (CPUOptions.proto)
-    AutoSection {
+    Section {
+        id: amdPStateSection
+
         title: "AMD P-State"
-        dataType: "CPU_AMD_PSTATE"
         applyBar: true
         hideWhenAbsent: true
+        source: DataSource {
+            id: amdPState
+            dataType: "CPU_AMD_PSTATE"
+        }
+
+        // Mixed per-CPU/per-CCD EPP notice
+        Rectangle {
+            Layout.fillWidth: true
+            visible: amdPState.available && amdPState.value("epp_mixed", amdPState.revision) === true
+            implicitHeight: mixedRow.implicitHeight + 14
+            radius: theme.inputRadius
+            color: Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.10)
+            border.width: 1
+            border.color: Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.35)
+
+            RowLayout {
+                id: mixedRow
+                anchors.fill: parent
+                anchors.margins: 8
+                spacing: 8
+
+                Label {
+                    text: "ℹ"
+                    font.bold: true
+                    color: theme.accent
+                }
+
+                Label {
+                    Layout.fillWidth: true
+                    text: "Per-CPU / per-CCD EPP values are active. Changing EPP here will apply uniformly to all non-performance threads."
+                    font.pixelSize: theme.fontPixelSize - 1
+                    color: theme.subtext
+                    wrapMode: Text.Wrap
+                }
+            }
+        }
+
+        Repeater {
+            model: amdPState.fieldPaths
+
+            delegate: Field {
+                Layout.fillWidth: true
+                source: amdPState
+                path: modelData
+            }
+        }
     }
 
     // Order of the planes and presets (mV) the same as OffsetsControl::CPU_VOLTAGE_PRESETS
