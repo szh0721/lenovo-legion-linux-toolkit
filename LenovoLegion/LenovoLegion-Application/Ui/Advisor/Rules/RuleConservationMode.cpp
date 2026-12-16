@@ -28,11 +28,12 @@ public:
             return {};
         }
 
-        return { makeFinding(id(),Severity::Info,"The battery charges to about 80 % only",
-                             "The battery conservation mode is on: it extends the life of the battery when the notebook is mostly "
-                             "on the charger, but the battery is never full.",
-                             "Switch it off before you need the full battery (a trip), then on again.","device",
-                             { "Switch off the battery conservation mode", { { "OTHER", "conservation_mode.current", false } } }) };
+        return { makeFinding(id(),Severity::Info,
+                             QCoreApplication::translate("Advisor","The battery charges to about 80 % only"),
+                             QCoreApplication::translate("Advisor","The battery conservation mode is on: it extends the life of the battery when the notebook is mostly "
+                                                                   "on the charger, but the battery is never full."),
+                             QCoreApplication::translate("Advisor","Switch it off before you need the full battery (a trip), then on again."),"device",
+                             { QCoreApplication::translate("Advisor","Switch off the battery conservation mode"), { { "OTHER", "conservation_mode.current", false } } }) };
     }
 };
 

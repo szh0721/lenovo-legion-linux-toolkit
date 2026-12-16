@@ -8,6 +8,8 @@
 #include "../Metric.h"
 #include "Common.h"
 
+#include <QCoreApplication>
+
 namespace LenovoLegionGui::Advisor::Metrics {
 
 /*
@@ -20,10 +22,10 @@ public:
 
     QString     id() const override       { return "cpu-max-frequency"; }
     QString     group() const override    { return "CPU"; }
-    QString     label() const override    { return "Highest frequency"; }
+    QString     label() const override    { return QCoreApplication::translate("Advisor","Highest frequency"); }
     int         order() const override    { return 30; }
     bool        headline() const override { return true; }
-    QString     headlineText(const MetricValue& value) const override { return "up to " + value.text; }
+    QString     headlineText(const MetricValue& value) const override { return QCoreApplication::translate("Advisor","up to %1").arg(value.text); }
     QStringList dataTypes() const override { return { "CPU_FREQUENCY", "CPU_PSTATE", "CPU_AMD_PSTATE" }; }
 
     std::optional<MetricValue> evaluate(const Snapshot& snapshot) const override
@@ -59,7 +61,7 @@ public:
 
         if(maxHardware > 0 && maxScaling < maxHardware)
         {
-            limits.append("the Max frequency of the threads (CPU Freq Control)");
+            limits.append(QCoreApplication::translate("Advisor","the Max frequency of the threads (CPU Freq Control)"));
         }
 
         const bool turboOff = (snapshot.present("CPU_PSTATE","no_turbo") && snapshot.value("CPU_PSTATE","no_turbo").toBool()) ||
@@ -68,14 +70,14 @@ public:
         if(turboOff && maxBase > 0 && maxBase < effective)
         {
             effective = maxBase;
-            limits.append("the turbo / boost switched off");
+            limits.append(QCoreApplication::translate("Advisor","the turbo / boost switched off"));
         }
 
         if(const auto maxPerf = snapshot.number("CPU_PSTATE","max_perf_pct"); maxPerf && *maxPerf < 100 && maxHardware > 0 &&
            maxHardware * *maxPerf / 100.0 < effective)
         {
             effective = maxHardware * *maxPerf / 100.0;
-            limits.append(QString("the MAX Performance limit (%1 %)").arg(*maxPerf));
+            limits.append(QCoreApplication::translate("Advisor","the MAX Performance limit (%1 %)").arg(*maxPerf));
         }
 
         value.text      = gigahertz(effective);
@@ -83,7 +85,7 @@ public:
 
         if(maxHardware > 0 && effective < maxHardware)
         {
-            value.detail = "The hardware can reach " + gigahertz(maxHardware);
+            value.detail = QCoreApplication::translate("Advisor","The hardware can reach %1").arg(gigahertz(maxHardware));
         }
 
         return value;
@@ -99,7 +101,7 @@ public:
 
     QString     id() const override       { return "cpu-threads"; }
     QString     group() const override    { return "CPU"; }
-    QString     label() const override    { return "Threads"; }
+    QString     label() const override    { return QCoreApplication::translate("Advisor","Threads"); }
     int         order() const override    { return 50; }
     QStringList dataTypes() const override { return { "CPU_OPTIONS", "CPU_SMT" }; }
 
@@ -129,16 +131,17 @@ public:
 
         MetricValue value;
 
-        value.text = online == cpus ? QString("all %1").arg(cpus) : QString("%1 of %2").arg(online).arg(cpus);
+        value.text = online == cpus ? QCoreApplication::translate("Advisor","all %1").arg(cpus)
+                                    : QCoreApplication::translate("Advisor","%1 of %2").arg(online).arg(cpus);
 
         if(online < cpus)
         {
-            value.limitedBy = QString("%1 disabled threads (CPU Control)").arg(cpus - online);
+            value.limitedBy = QCoreApplication::translate("Advisor","%1 disabled threads (CPU Control)").arg(cpus - online);
         }
 
         if(snapshot.present("CPU_SMT","active") && !snapshot.value("CPU_SMT","active").toBool())
         {
-            value.detail = "SMT (Hyper-Threading) is off";
+            value.detail = QCoreApplication::translate("Advisor","SMT (Hyper-Threading) is off");
         }
 
         return value;

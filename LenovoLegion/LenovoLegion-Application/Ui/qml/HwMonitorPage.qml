@@ -11,7 +11,7 @@ import LenovoLegion.Ui 1.0
 SettingsPage {
     id: page
 
-    title: "HW Monitoring"
+    title: qsTr("HW Monitoring")
 
     readonly property int refreshInterval: 500
 

@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import LenovoLegion.Ui 1.0
 
 SettingsPage {
-    title: "CPU Control"
+    title: qsTr("CPU Control")
 
     // The thread cells scroll in the group (CpuGrid), the controls above them stay visible
     fillHeight: true

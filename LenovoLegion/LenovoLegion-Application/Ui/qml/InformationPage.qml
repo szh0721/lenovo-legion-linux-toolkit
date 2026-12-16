@@ -200,9 +200,9 @@ SettingsPage {
     // Text report of all groups (Copy All)
     function report() {
         const groups = [
-            { title: "System", rows: systemRows }, { title: "Processor", rows: processorRows },
-            { title: "Graphics", rows: graphicsRows }, { title: "BIOS", rows: biosRows },
-            { title: "Board & Chassis", rows: boardRows }
+            { title: qsTr("System"), rows: systemRows }, { title: qsTr("Processor"), rows: processorRows },
+            { title: qsTr("Graphics"), rows: graphicsRows }, { title: qsTr("BIOS"), rows: biosRows },
+            { title: qsTr("Board & Chassis"), rows: boardRows }
         ]
         let lines = [vendorName(text(machine, "sys_vendor")) + " " + modelName]
 

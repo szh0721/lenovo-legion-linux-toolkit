@@ -77,29 +77,29 @@ private:
         if(offset && *offset > 0 && tjmax)
         {
             findings.append(makeFinding(QString(id()).append(":cpu-thermal"),Severity::Warning,
-                                        "The CPU throttles at the temperature lowered by the TCC offset",
-                                        QString("In the last 10 minutes the CPU was throttled for %1 % of the time, its average power was "
-                                                "%2 W of the sustained limit %3 W. The TCC offset %4 °C makes it throttle already at "
-                                                "%5 °C (TjMax %6 °C).")
+                                        QCoreApplication::translate("Advisor","The CPU throttles at the temperature lowered by the TCC offset"),
+                                        QCoreApplication::translate("Advisor","In the last 10 minutes the CPU was throttled for %1 % of the time, its average power was "
+                                                                              "%2 W of the sustained limit %3 W. The TCC offset %4 °C makes it throttle already at "
+                                                                              "%5 °C (TjMax %6 °C).")
                                             .arg(*share,0,'f',0).arg(*power,0,'f',0).arg(*limit,0,'f',0)
                                             .arg(*offset,0,'f',0).arg(*tjmax - *offset,0,'f',0).arg(*tjmax,0,'f',0),
-                                        "If you want a cooler notebook, this is the expected result (a lower sustained limit gives the "
-                                        "same with steadier clocks). For the full performance lower the TCC offset.","cpu-power",
-                                        { "Set the TCC offset to 0 °C", { { "CPU_TCC", "offset", 0 } } }));
+                                        QCoreApplication::translate("Advisor","If you want a cooler notebook, this is the expected result (a lower sustained limit gives the "
+                                                                              "same with steadier clocks). For the full performance lower the TCC offset."),"cpu-power",
+                                        { QCoreApplication::translate("Advisor","Set the TCC offset to 0 °C"), { { "CPU_TCC", "offset", 0 } } }));
             return;
         }
 
         findings.append(makeFinding(QString(id()).append(":cpu-thermal"),Severity::Warning,
-                                    "The CPU throttles by the temperature below its power limit",
-                                    QString("In the last 10 minutes the CPU was throttled by the temperature for %1 % of the time, its "
-                                            "average power was %2 W of the sustained limit %3 W. The cooling, not the limit, sets "
-                                            "the performance: the higher limit only gives more heat.")
+                                    QCoreApplication::translate("Advisor","The CPU throttles by the temperature below its power limit"),
+                                    QCoreApplication::translate("Advisor","In the last 10 minutes the CPU was throttled by the temperature for %1 % of the time, its "
+                                                                          "average power was %2 W of the sustained limit %3 W. The cooling, not the limit, sets "
+                                                                          "the performance: the higher limit only gives more heat.")
                                         .arg(*share,0,'f',0).arg(*power,0,'f',0).arg(*limit,0,'f',0),
-                                    custom ? "Raise the upper part of the fan curve, or lower the sustained limit near the measured "
-                                             "power (less heat and noise for the same performance). Check also the cooler (dust, a "
-                                             "hard surface under the notebook)."
-                                           : "Use a mode with a higher fan speed, or the Custom mode with a higher fan curve. Check also "
-                                             "the cooler (dust, a hard surface under the notebook).",
+                                    custom ? QCoreApplication::translate("Advisor","Raise the upper part of the fan curve, or lower the sustained limit near the measured "
+                                                                                   "power (less heat and noise for the same performance). Check also the cooler (dust, a "
+                                                                                   "hard surface under the notebook).")
+                                           : QCoreApplication::translate("Advisor","Use a mode with a higher fan speed, or the Custom mode with a higher fan curve. Check also "
+                                                                                   "the cooler (dust, a hard surface under the notebook)."),
                                     custom ? "fan-curve" : "power"));
     }
 
@@ -115,11 +115,11 @@ private:
             if(name == "pl1" && share > 20)
             {
                 findings.append(makeFinding(QString(id()).append(":igpu-pl1"),Severity::Info,
-                                            "The integrated GPU is limited by the power budget",
-                                            QString("In the last 10 minutes the integrated GPU was limited by PL1 for %1 % of the time it "
-                                                    "worked: it shares the power limit of the package with the CPU cores.").arg(share,0,'f',0),
-                                            "For graphics on the integrated GPU a higher sustained limit or a lower maximal frequency "
-                                            "of the CPU leaves it more power; with the discrete GPU this does not matter.","power"));
+                                            QCoreApplication::translate("Advisor","The integrated GPU is limited by the power budget"),
+                                            QCoreApplication::translate("Advisor","In the last 10 minutes the integrated GPU was limited by PL1 for %1 % of the time it "
+                                                                                  "worked: it shares the power limit of the package with the CPU cores.").arg(share,0,'f',0),
+                                            QCoreApplication::translate("Advisor","For graphics on the integrated GPU a higher sustained limit or a lower maximal frequency "
+                                                                                  "of the CPU leaves it more power; with the discrete GPU this does not matter."),"power"));
             }
         }
     }

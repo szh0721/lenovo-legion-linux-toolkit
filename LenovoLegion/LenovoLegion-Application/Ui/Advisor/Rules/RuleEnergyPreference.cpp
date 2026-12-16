@@ -47,21 +47,23 @@ private:
 
         if(highPowerMode(mode) && !onBattery(snapshot) && (epp == "power" || epp == "balance_power"))
         {
-            findings.append(makeFinding(key,Severity::Warning,"The energy preference saves power in a high power mode",
-                                        QString("The energy performance preference is %1: the CPU raises its frequency slowly and "
-                                                "stays lower, the %2 mode does not give its performance.").arg(epp,powerModeName(mode)),
-                                        "Use balance_performance (or performance for the fastest response).","cpu-power",
-                                        { "Set the energy performance preference to balance_performance",
+            findings.append(makeFinding(key,Severity::Warning,
+                                        QCoreApplication::translate("Advisor","The energy preference saves power in a high power mode"),
+                                        QCoreApplication::translate("Advisor","The energy performance preference is %1: the CPU raises its frequency slowly and "
+                                                                              "stays lower, the %2 mode does not give its performance.").arg(epp,powerModeName(mode)),
+                                        QCoreApplication::translate("Advisor","Use balance_performance (or performance for the fastest response)."),"cpu-power",
+                                        { QCoreApplication::translate("Advisor","Set the energy performance preference to balance_performance"),
                                           { { dataType, "energy_performance_preference", "balance_performance" } } }));
         }
 
         if(onBattery(snapshot) && epp == "performance")
         {
-            findings.append(makeFinding(key,Severity::Warning,"The energy preference is performance on the battery",
-                                        "The CPU runs at high frequencies also for light work, which shortens the battery time and "
-                                        "warms the notebook.",
-                                        "Use balance_power (or default) on the battery.","cpu-power",
-                                        { "Set the energy performance preference to balance_power",
+            findings.append(makeFinding(key,Severity::Warning,
+                                        QCoreApplication::translate("Advisor","The energy preference is performance on the battery"),
+                                        QCoreApplication::translate("Advisor","The CPU runs at high frequencies also for light work, which shortens the battery time and "
+                                                                              "warms the notebook."),
+                                        QCoreApplication::translate("Advisor","Use balance_power (or default) on the battery."),"cpu-power",
+                                        { QCoreApplication::translate("Advisor","Set the energy performance preference to balance_power"),
                                           { { dataType, "energy_performance_preference", "balance_power" } } }));
         }
     }

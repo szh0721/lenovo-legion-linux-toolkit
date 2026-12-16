@@ -180,7 +180,7 @@ Popup {
 
         Label {
             Layout.fillWidth: true
-            text: "Feedback from other notebooks is welcome – please attach the diagnostics (below) to an issue."
+            text: qsTr("Feedback from other notebooks is welcome – please attach the diagnostics (below) to an issue.")
             font.pixelSize: theme.fontPixelSize - 1
             wrapMode: Text.Wrap
             color: theme.disabledText
@@ -218,7 +218,7 @@ Popup {
                 ThemedToolTip {
                     visible: parent.hovered
                     delay: 500
-                    text: "Firmware tables\nThe ACPI tables (DSDT, SSDT, …) and the descriptions of the WMI interfaces of the BIOS: they show how the firmware of the notebook works, needed for a new model or an older firmware. The tables with the Windows license (MSDM, SLIC) are never included."
+                    text: qsTr("Firmware tables\nThe ACPI tables (DSDT, SSDT, …) and the descriptions of the WMI interfaces of the BIOS: they show how the firmware of the notebook works, needed for a new model or an older firmware. The tables with the Windows license (MSDM, SLIC) are never included.")
                 }
             }
 
@@ -250,7 +250,7 @@ Popup {
             ThemedToolTip {
                 visible: statusHover.hovered
                 delay: 300
-                text: "Open the folder"
+                text: qsTr("Open the folder")
             }
         }
 

@@ -9,6 +9,8 @@
 #include "../Rules/Common.h"
 #include "Common.h"
 
+#include <QCoreApplication>
+
 namespace LenovoLegionGui::Advisor::Metrics {
 
 using namespace Rules;
@@ -22,10 +24,10 @@ public:
 
     QString     id() const override       { return "gpu-power"; }
     QString     group() const override    { return "GPU"; }
-    QString     label() const override    { return "Highest power"; }
+    QString     label() const override    { return QCoreApplication::translate("Advisor","Highest power"); }
     int         order() const override    { return 110; }
     bool        headline() const override { return true; }
-    QString     headlineText(const MetricValue& value) const override { return "GPU " + value.text; }
+    QString     headlineText(const MetricValue& value) const override { return QCoreApplication::translate("Advisor","GPU %1").arg(value.text); }
     QStringList dataTypes() const override { return { "GPU_POWER", "BATTERY", "POWER_PROFILE" }; }
 
     std::optional<MetricValue> evaluate(const Snapshot& snapshot) const override
@@ -45,7 +47,8 @@ public:
 
         if(boost && *boost > 0)
         {
-            value.detail = "TGP " + watts(*tgp) + " + Dynamic Boost " + watts(*boost) + " (when the CPU does not need it)";
+            value.detail = QCoreApplication::translate("Advisor","TGP %1 + Dynamic Boost %2 (when the CPU does not need it)")
+                               .arg(watts(*tgp),watts(*boost));
         }
 
         return value;
@@ -61,7 +64,7 @@ public:
 
     QString     id() const override       { return "gpu-temperature-limit"; }
     QString     group() const override    { return "GPU"; }
-    QString     label() const override    { return "Temperature limit"; }
+    QString     label() const override    { return QCoreApplication::translate("Advisor","Temperature limit"); }
     int         order() const override    { return 120; }
     QStringList dataTypes() const override { return { "GPU_POWER", "POWER_PROFILE" }; }
 

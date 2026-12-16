@@ -119,6 +119,11 @@ public:
      */
     Q_INVOKABLE void         resetToDefaults();
 
+    /*
+     * Re-evaluate metrics, assessment and findings after UI language changes
+     */
+    Q_INVOKABLE void         retranslate();
+
 signals:
 
     void changed();

@@ -10,6 +10,8 @@
 #include "../Finding.h"
 #include "../Snapshot.h"
 
+#include <QCoreApplication>
+
 #include <algorithm>
 
 /*
@@ -64,12 +66,12 @@ inline QString powerModeName(int mode)
 {
     switch(mode)
     {
-    case MODE_QUIET:       return "Quiet";
-    case MODE_BALANCED:    return "Balanced";
-    case MODE_PERFORMANCE: return "Performance";
-    case MODE_EXTREME:     return "Extreme";
-    case MODE_CUSTOM:      return "Custom";
-    default:               return "Unknown";
+    case MODE_QUIET:       return QCoreApplication::translate("Advisor","Quiet");
+    case MODE_BALANCED:    return QCoreApplication::translate("Advisor","Balanced");
+    case MODE_PERFORMANCE: return QCoreApplication::translate("Advisor","Performance");
+    case MODE_EXTREME:     return QCoreApplication::translate("Advisor","Extreme");
+    case MODE_CUSTOM:      return QCoreApplication::translate("Advisor","Custom");
+    default:               return QCoreApplication::translate("Advisor","Unknown");
     }
 }
 

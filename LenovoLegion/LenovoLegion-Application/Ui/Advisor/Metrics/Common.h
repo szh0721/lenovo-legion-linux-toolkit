@@ -9,6 +9,8 @@
 
 #include "../Snapshot.h"
 
+#include <QCoreApplication>
+
 /*
  * Helpers shared by the metrics of the power assistant
  */
@@ -24,8 +26,8 @@ inline QString powerSourceLimit(const Snapshot& snapshot)
 
     switch(snapshot.value("BATTERY","power_adapter").toInt())
     {
-    case POWER_ADAPTER_DISCONNECTED:          return "the battery (the firmware lowers the power)";
-    case POWER_ADAPTER_CONNECTED_LOW_WATTAGE: return "the low wattage power adapter (the firmware lowers the power)";
+    case POWER_ADAPTER_DISCONNECTED:          return QCoreApplication::translate("Advisor","the battery (the firmware lowers the power)");
+    case POWER_ADAPTER_CONNECTED_LOW_WATTAGE: return QCoreApplication::translate("Advisor","the low wattage power adapter (the firmware lowers the power)");
     default:                                  return {};
     }
 }

@@ -37,11 +37,11 @@ public:
 
         finding.id             = id();
         finding.severity       = Severity::Warning;
-        finding.title          = "The power adapter limits the performance";
-        finding.text           = QString("A low wattage power adapter is connected (e.g. USB-C or a smaller adapter). The firmware limits the "
-                                         "power of the CPU and GPU, so the %1 mode does not reach its power limits.").arg(powerModeName(mode));
-        finding.recommendation = "Connect the original power adapter of the notebook for the full performance. With this adapter the "
-                                 "Balanced mode gives about the same performance with less heat.";
+        finding.title          = QCoreApplication::translate("Advisor","The power adapter limits the performance");
+        finding.text           = QCoreApplication::translate("Advisor","A low wattage power adapter is connected (e.g. USB-C or a smaller adapter). The firmware limits the "
+                                                                       "power of the CPU and GPU, so the %1 mode does not reach its power limits.").arg(powerModeName(mode));
+        finding.recommendation = QCoreApplication::translate("Advisor","Connect the original power adapter of the notebook for the full performance. With this adapter the "
+                                                                       "Balanced mode gives about the same performance with less heat.");
         finding.target         = "power";
 
         return { finding };

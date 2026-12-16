@@ -77,15 +77,21 @@ MainWindow::MainWindow(DataProviderManager &dataProviderManager, QWidget *parent
                               []() { qApp->quit(); },
                               m_view);
 
+    auto* advisor = new Advisor::Advisor(m_view);
+
     m_view->rootContext()->setContextProperty("theme",theme);
     m_view->rootContext()->setContextProperty("translator",Translator::instance());
     m_view->rootContext()->setContextProperty("appSettings",new AppSettings(m_view));
     m_view->rootContext()->setContextProperty("appState",m_appState);
-    m_view->rootContext()->setContextProperty("advisor",new Advisor::Advisor(m_view));
+    m_view->rootContext()->setContextProperty("advisor",advisor);
     m_view->rootContext()->setContextProperty("diagnostics",new DiagnosticsExport(m_dataProviderManager.dataProvider(),m_view));
 
-    connect(Translator::instance(), &Translator::languageChanged, this, [this]() {
+    connect(Translator::instance(), &Translator::languageChanged, this, [this, advisor]() {
         setWindowTitle(tr("Lenovo Legion Linux Toolkit"));
+        if(advisor)
+        {
+            advisor->retranslate();
+        }
         if(m_view && m_view->engine())
         {
             m_view->engine()->retranslate();

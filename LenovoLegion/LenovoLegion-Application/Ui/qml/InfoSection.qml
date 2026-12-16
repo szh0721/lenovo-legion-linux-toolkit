@@ -145,7 +145,7 @@ Section {
                     ThemedToolTip {
                         visible: copyButton.hovered
                         delay: 500
-                        text: "Copy " + row.modelData.label
+                        text: qsTr("Copy %1").arg(row.modelData.label)
                     }
                 }
             }

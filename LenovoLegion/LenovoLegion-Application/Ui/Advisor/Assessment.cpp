@@ -8,6 +8,7 @@
 #include "Assessment.h"
 #include "Rules/Common.h"
 
+#include <QCoreApplication>
 #include <QList>
 
 #include <cmath>
@@ -114,12 +115,12 @@ std::optional<std::pair<int,QString>> level(const Snapshot& snapshot,const QStri
 
     if(*value > modes.last().value * 1.05)
     {
-        return std::pair<int,QString> { index, "above " + powerModeName(modes.last().mode) };
+        return std::pair<int,QString> { index, QCoreApplication::translate("Advisor","above %1").arg(powerModeName(modes.last().mode)) };
     }
 
     if(*value < modes.first().value * 0.95)
     {
-        return std::pair<int,QString> { index, "below " + powerModeName(modes.first().mode) };
+        return std::pair<int,QString> { index, QCoreApplication::translate("Advisor","below %1").arg(powerModeName(modes.first().mode)) };
     }
 
     return std::pair<int,QString> { index, powerModeName(modes.at(nearest).mode) };
@@ -137,37 +138,37 @@ QString useCase(int cpu,int gpu)
 
     if(gpu < 0)
     {
-        return cpuHigh ? "Heavy work on the CPU: compiling, rendering, encoding, simulations."
-             : cpuLow  ? "Quiet everyday work: office, web, video; low noise and heat."
-                       : "Everyday work and lighter demanding tasks with a moderate noise.";
+        return cpuHigh ? QCoreApplication::translate("Advisor","Heavy work on the CPU: compiling, rendering, encoding, simulations.")
+             : cpuLow  ? QCoreApplication::translate("Advisor","Quiet everyday work: office, web, video; low noise and heat.")
+                       : QCoreApplication::translate("Advisor","Everyday work and lighter demanding tasks with a moderate noise.");
     }
 
     if(cpuHigh && gpuHigh)
     {
-        return "Gaming and heavy work loading the CPU and the GPU together; the most noise and heat.";
+        return QCoreApplication::translate("Advisor","Gaming and heavy work loading the CPU and the GPU together; the most noise and heat.");
     }
 
     if(cpuHigh && gpuLow)
     {
-        return "Work on the CPU (compiling, rendering, encoding); games are limited by the GPU.";
+        return QCoreApplication::translate("Advisor","Work on the CPU (compiling, rendering, encoding); games are limited by the GPU.");
     }
 
     if(gpuHigh && cpuLow)
     {
-        return "Games and GPU computing limited by the GPU; CPU heavy tasks and CPU bound games are slower.";
+        return QCoreApplication::translate("Advisor","Games and GPU computing limited by the GPU; CPU heavy tasks and CPU bound games are slower.");
     }
 
     if(gpuHigh)
     {
-        return "Gaming with a balanced CPU; good for most games with less heat of the CPU.";
+        return QCoreApplication::translate("Advisor","Gaming with a balanced CPU; good for most games with less heat of the CPU.");
     }
 
     if(cpuLow && gpuLow)
     {
-        return "Quiet everyday work: office, web, video; low noise and heat, not for games.";
+        return QCoreApplication::translate("Advisor","Quiet everyday work: office, web, video; low noise and heat, not for games.");
     }
 
-    return "Everyday work and light games with a moderate noise.";
+    return QCoreApplication::translate("Advisor","Everyday work and light games with a moderate noise.");
 }
 
 }
@@ -204,7 +205,7 @@ std::optional<Assessment> assess(const Snapshot& snapshot)
 
     if(onBattery(snapshot))
     {
-        assessment.notes.append("On the battery the firmware lowers the power, the result is lower than the limits say.");
+        assessment.notes.append(QCoreApplication::translate("Advisor","On the battery the firmware lowers the power, the result is lower than the limits say."));
     }
 
     const bool turboOff = (snapshot.present("CPU_PSTATE","no_turbo") && snapshot.value("CPU_PSTATE","no_turbo").toBool()) ||
@@ -212,7 +213,7 @@ std::optional<Assessment> assess(const Snapshot& snapshot)
 
     if(turboOff)
     {
-        assessment.notes.append("The turbo / boost is off: the CPU does not use its power limits for short tasks.");
+        assessment.notes.append(QCoreApplication::translate("Advisor","The turbo / boost is off: the CPU does not use its power limits for short tasks."));
     }
 
     const int cpus = snapshot.count("CPU_OPTIONS","cpus");
@@ -230,7 +231,7 @@ std::optional<Assessment> assess(const Snapshot& snapshot)
 
     if(offline > 0)
     {
-        assessment.notes.append(QString("%1 threads are disabled: multi-threaded work is slower.").arg(offline));
+        assessment.notes.append(QCoreApplication::translate("Advisor","%1 threads are disabled: multi-threaded work is slower.").arg(offline));
     }
 
     return assessment;

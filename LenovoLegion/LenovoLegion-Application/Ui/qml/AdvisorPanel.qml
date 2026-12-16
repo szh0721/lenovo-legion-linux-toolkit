@@ -77,15 +77,16 @@ Popup {
 
                         Label {
                             Layout.fillWidth: true
-                            text: "CPU like " + (advisor.assessment.cpuLevel ?? "")
-                                  + ((advisor.assessment.gpuLevel ?? "").length > 0 ? " · GPU like " + advisor.assessment.gpuLevel : "")
+                            text: (advisor.assessment.gpuLevel ?? "").length > 0
+                                  ? qsTr("CPU like %1 · GPU like %2").arg(advisor.assessment.cpuLevel ?? "").arg(advisor.assessment.gpuLevel)
+                                  : qsTr("CPU like %1").arg(advisor.assessment.cpuLevel ?? "")
                             color: theme.disabledText
                             elide: Text.ElideRight
 
                             ThemedToolTip {
                                 visible: levelHover.hovered
                                 delay: 500
-                                text: "The effective power limits compared with the default values of the modes of the firmware of this notebook"
+                                text: qsTr("The effective power limits compared with the default values of the modes of the firmware of this notebook")
                             }
 
                             HoverHandler {
@@ -178,7 +179,7 @@ Popup {
                     ThemedToolTip {
                         visible: measuredHover.hovered
                         delay: 500
-                        text: "What really happened, collected by the daemon every second (the last 10 minutes)"
+                        text: qsTr("What really happened, collected by the daemon every second (the last 10 minutes)")
                     }
 
                     HoverHandler {
@@ -193,7 +194,7 @@ Popup {
                     ThemedToolTip {
                         visible: parent.hovered
                         delay: 500
-                        text: "The daemon drops the collected statistics and starts again, e.g. before a new test"
+                        text: qsTr("The daemon drops the collected statistics and starts again, e.g. before a new test")
                     }
                 }
             }
@@ -445,7 +446,7 @@ Popup {
                     ThemedToolTip {
                         visible: resetHover.hovered
                         delay: 500
-                        text: "Reset this measurement: the daemon starts to collect it again"
+                        text: qsTr("Reset this measurement: the daemon starts to collect it again")
                     }
                 }
             }
@@ -465,7 +466,7 @@ Popup {
             Label {
                 Layout.fillWidth: true
                 visible: tile.modelData.limitedBy.length > 0
-                text: "Limited by " + tile.modelData.limitedBy
+                text: qsTr("Limited by %1").arg(tile.modelData.limitedBy)
                 font.pixelSize: theme.fontPixelSize - 1
                 color: tile.host.severityColors[1]
                 wrapMode: Text.Wrap
@@ -484,7 +485,7 @@ Popup {
             Label {
                 visible: tile.modelData.rows.length > 0
                 Layout.topMargin: 2
-                text: "Details ▸"
+                text: qsTr("Details ▸")
                 font.pixelSize: theme.fontPixelSize - 1
                 font.underline: detailsHover.hovered
                 color: theme.accent
@@ -562,7 +563,7 @@ Popup {
                     }
 
                     ThemedButton {
-                        text: "Close"
+                        text: qsTr("Close")
                         onClicked: metricDetails.close()
                     }
                 }

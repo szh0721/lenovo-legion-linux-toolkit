@@ -36,36 +36,41 @@ public:
 
         if(snapshot.value("PCIE_ASPM","policy").toString() == "performance")
         {
-            findings.append(makeFinding(key("aspm"),Severity::Warning,"PCIe power saving is off on the battery",
-                                        "The PCIe ASPM policy is performance: the links of the GPU, the disk and the Wi-Fi never go to "
-                                        "their low power states, which costs battery time.",
-                                        "Use the default policy (the setting of the BIOS) or powersave on the battery.","system",
-                                        { "Set the PCIe ASPM policy to default", { { "PCIE_ASPM", "policy", "default" } } }));
+            findings.append(makeFinding(key("aspm"),Severity::Warning,
+                                        QCoreApplication::translate("Advisor","PCIe power saving is off on the battery"),
+                                        QCoreApplication::translate("Advisor","The PCIe ASPM policy is performance: the links of the GPU, the disk and the Wi-Fi never go to "
+                                                                              "their low power states, which costs battery time."),
+                                        QCoreApplication::translate("Advisor","Use the default policy (the setting of the BIOS) or powersave on the battery."),"system",
+                                        { QCoreApplication::translate("Advisor","Set the PCIe ASPM policy to default"), { { "PCIE_ASPM", "policy", "default" } } }));
         }
 
         if(snapshot.present("GPU_RUNTIME_PM","auto_suspend") && !snapshot.value("GPU_RUNTIME_PM","auto_suspend").toBool())
         {
-            findings.append(makeFinding(key("gpu-runtime-pm"),Severity::Warning,"The discrete GPU never powers down",
-                                        "The runtime power management of the discrete GPU is off: the GPU stays powered also when no "
-                                        "application uses it, which costs 5 - 15 W on the battery.",
-                                        "Switch on Power down when idle.","gpu",
-                                        { "Switch on Power down when idle", { { "GPU_RUNTIME_PM", "auto_suspend", true } } }));
+            findings.append(makeFinding(key("gpu-runtime-pm"),Severity::Warning,
+                                        QCoreApplication::translate("Advisor","The discrete GPU never powers down"),
+                                        QCoreApplication::translate("Advisor","The runtime power management of the discrete GPU is off: the GPU stays powered also when no "
+                                                                              "application uses it, which costs 5 - 15 W on the battery."),
+                                        QCoreApplication::translate("Advisor","Switch on Power down when idle."),"gpu",
+                                        { QCoreApplication::translate("Advisor","Switch on Power down when idle"), { { "GPU_RUNTIME_PM", "auto_suspend", true } } }));
         }
 
         constexpr int HYBRID_MODE_OFF = 3;
 
         if(snapshot.present("OTHER_GPU_SWITCH","current") && snapshot.value("OTHER_GPU_SWITCH","current").toInt() == HYBRID_MODE_OFF)
         {
-            findings.append(makeFinding(key("dgpu-only"),Severity::Warning,"Only the discrete GPU is used on the battery",
-                                        "In the dGPU only mode the discrete GPU drives the display all the time, the battery time is "
-                                        "much shorter than in the hybrid mode.",
-                                        "Use the Hybrid mode for the battery (the change needs a restart).","device"));
+            findings.append(makeFinding(key("dgpu-only"),Severity::Warning,
+                                        QCoreApplication::translate("Advisor","Only the discrete GPU is used on the battery"),
+                                        QCoreApplication::translate("Advisor","In the dGPU only mode the discrete GPU drives the display all the time, the battery time is "
+                                                                              "much shorter than in the hybrid mode."),
+                                        QCoreApplication::translate("Advisor","Use the Hybrid mode for the battery (the change needs a restart)."),"device"));
         }
 
-        raisedMinimum(snapshot,findings,"IGPU_FREQUENCY","igpu-min","The minimal frequency of the integrated GPU is raised",
-                      "integrated GPU","gpu",1.0);
-        raisedMinimum(snapshot,findings,"CPU_UNCORE","uncore-min","The minimal uncore frequency is raised",
-                      "uncore (ring bus, cache, memory controller)","cpu-power",0.001);
+        raisedMinimum(snapshot,findings,"IGPU_FREQUENCY","igpu-min",
+                      QCoreApplication::translate("Advisor","The minimal frequency of the integrated GPU is raised"),
+                      QCoreApplication::translate("Advisor","integrated GPU"),"gpu",1.0);
+        raisedMinimum(snapshot,findings,"CPU_UNCORE","uncore-min",
+                      QCoreApplication::translate("Advisor","The minimal uncore frequency is raised"),
+                      QCoreApplication::translate("Advisor","uncore (ring bus, cache, memory controller)"),"cpu-power",0.001);
 
         return findings;
     }
@@ -95,10 +100,11 @@ private:
         const double shownLowest  = *lowest * scale;
 
         findings.append(makeFinding(key(name),Severity::Info,title,
-                                    QString("The %1 does not go below %2 MHz (the hardware can %3 MHz), which costs some battery "
-                                            "time in idle.").arg(part).arg(shownMinimum).arg(shownLowest),
-                                    QString("Set the minimal frequency to %1 MHz on the battery.").arg(shownLowest),target,
-                                    { QString("Set the minimal frequency to %1 MHz").arg(shownLowest), { { dataType, "min_freq", shownLowest } } }));
+                                    QCoreApplication::translate("Advisor","The %1 does not go below %2 MHz (the hardware can %3 MHz), which costs some battery "
+                                                                          "time in idle.").arg(part).arg(shownMinimum).arg(shownLowest),
+                                    QCoreApplication::translate("Advisor","Set the minimal frequency to %1 MHz on the battery.").arg(shownLowest),target,
+                                    { QCoreApplication::translate("Advisor","Set the minimal frequency to %1 MHz").arg(shownLowest),
+                                      { { dataType, "min_freq", shownLowest } } }));
     }
 };
 

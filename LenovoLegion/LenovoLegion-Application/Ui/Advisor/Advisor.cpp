@@ -14,6 +14,7 @@
 #include "../DataSource.h"
 #include "../FieldModel.h"
 
+#include <QCoreApplication>
 #include <QHash>
 #include <QSet>
 
@@ -201,26 +202,35 @@ int Advisor::worst() const
 
 QString Advisor::summary() const
 {
-    auto counted = [](int count,const char* one,const char* more) {
-        return QString::number(count).append(' ').append(count == 1 ? one : more);
-    };
-
     QStringList parts;
 
-    if(conflicts() > 0) parts.append(counted(conflicts(),"conflict","conflicts"));
-    if(warnings() > 0)  parts.append(counted(warnings(),"warning","warnings"));
-    if(infos() > 0)     parts.append(counted(infos(),"note","notes"));
+    if(conflicts() > 0)
+    {
+        parts.append(conflicts() == 1 ? QCoreApplication::translate("Advisor","1 conflict")
+                                      : QCoreApplication::translate("Advisor","%1 conflicts").arg(conflicts()));
+    }
+    if(warnings() > 0)
+    {
+        parts.append(warnings() == 1 ? QCoreApplication::translate("Advisor","1 warning")
+                                     : QCoreApplication::translate("Advisor","%1 warnings").arg(warnings()));
+    }
+    if(infos() > 0)
+    {
+        parts.append(infos() == 1 ? QCoreApplication::translate("Advisor","1 note")
+                                  : QCoreApplication::translate("Advisor","%1 notes").arg(infos()));
+    }
 
-    QString text = parts.isEmpty() ? QString("No problems found in the settings") : parts.join(" · ");
+    QString text = parts.isEmpty() ? QCoreApplication::translate("Advisor","No problems found in the settings")
+                                   : parts.join(" · ");
 
     if(pending() > 0)
     {
-        text.append(" · ").append(QString::number(pending())).append(" caused by changes not applied yet");
+        text.append(" · ").append(QCoreApplication::translate("Advisor","%1 caused by changes not applied yet").arg(pending()));
     }
 
     if(resolved() > 0)
     {
-        text.append(" · ").append(QString::number(resolved())).append(" fixed by changes not applied yet");
+        text.append(" · ").append(QCoreApplication::translate("Advisor","%1 fixed by changes not applied yet").arg(resolved()));
     }
 
     return text;
@@ -358,7 +368,8 @@ QString shown(FieldModel* model,const QVariant& value)
 
     if(value.typeId() == QMetaType::Bool)
     {
-        return value.toBool() ? "On" : "Off";
+        return value.toBool() ? QCoreApplication::translate("Advisor","On")
+                              : QCoreApplication::translate("Advisor","Off");
     }
 
     return model->unit().isEmpty() ? value.toString() : value.toString().append(' ').append(model->unit());
@@ -559,6 +570,11 @@ void Advisor::resetToDefaults()
     {
         evaluate();
     }
+}
+
+void Advisor::retranslate()
+{
+    evaluate();
 }
 
 void Advisor::schedule()

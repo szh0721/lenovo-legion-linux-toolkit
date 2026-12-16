@@ -26,33 +26,36 @@ public:
     {
         const int      mode     = powerMode(snapshot);
         const Severity severity = highPowerMode(mode) ? Severity::Warning : Severity::Info;
-        const QString  wasted   = highPowerMode(mode) ? QString(" In the %1 mode the power limits are not used, the notebook gives less "
-                                                                "performance than it could.").arg(powerModeName(mode))
-                                                      : QString(" It saves power and heat.");
+        const QString  wasted   = highPowerMode(mode) ? QCoreApplication::translate("Advisor"," In the %1 mode the power limits are not used, the notebook gives less "
+                                                                                              "performance than it could.").arg(powerModeName(mode))
+                                                      : QCoreApplication::translate("Advisor"," It saves power and heat.");
         QList<Finding> findings;
 
         if(snapshot.present("CPU_PSTATE","no_turbo") && snapshot.value("CPU_PSTATE","no_turbo").toBool())
         {
-            findings.append(finding("no_turbo",severity,"Turbo Boost is disabled",
-                                    "The CPU runs at most at its base frequency." + wasted,
-                                    "Enable the turbo (Disable Turbo off) for the full performance.",
-                                    { "Enable the turbo", { { "CPU_PSTATE", "no_turbo", false } } }));
+            findings.append(finding("no_turbo",severity,
+                                    QCoreApplication::translate("Advisor","Turbo Boost is disabled"),
+                                    QCoreApplication::translate("Advisor","The CPU runs at most at its base frequency.") + wasted,
+                                    QCoreApplication::translate("Advisor","Enable the turbo (Disable Turbo off) for the full performance."),
+                                    { QCoreApplication::translate("Advisor","Enable the turbo"), { { "CPU_PSTATE", "no_turbo", false } } }));
         }
 
         if(const auto maxPerf = snapshot.number("CPU_PSTATE","max_perf_pct"); maxPerf && *maxPerf < 100)
         {
-            findings.append(finding("max_perf_pct",severity,"Maximal CPU performance is limited",
-                                    QString("The maximal performance of the CPU is limited to %1 % of its highest frequency.").arg(*maxPerf) + wasted,
-                                    "Set the MAX Performance limit to 100 % for the full performance.",
-                                    { "Set the MAX Performance limit to 100 %", { { "CPU_PSTATE", "max_perf_pct", 100 } } }));
+            findings.append(finding("max_perf_pct",severity,
+                                    QCoreApplication::translate("Advisor","Maximal CPU performance is limited"),
+                                    QCoreApplication::translate("Advisor","The maximal performance of the CPU is limited to %1 % of its highest frequency.").arg(*maxPerf) + wasted,
+                                    QCoreApplication::translate("Advisor","Set the MAX Performance limit to 100 % for the full performance."),
+                                    { QCoreApplication::translate("Advisor","Set the MAX Performance limit to 100 %"), { { "CPU_PSTATE", "max_perf_pct", 100 } } }));
         }
 
         if(snapshot.present("CPU_AMD_PSTATE","boost") && !snapshot.value("CPU_AMD_PSTATE","boost").toBool())
         {
-            findings.append(finding("boost",severity,"Precision Boost is disabled",
-                                    "The CPU runs at most at its base frequency." + wasted,
-                                    "Enable the Boost for the full performance.",
-                                    { "Enable the Boost", { { "CPU_AMD_PSTATE", "boost", true } } }));
+            findings.append(finding("boost",severity,
+                                    QCoreApplication::translate("Advisor","Precision Boost is disabled"),
+                                    QCoreApplication::translate("Advisor","The CPU runs at most at its base frequency.") + wasted,
+                                    QCoreApplication::translate("Advisor","Enable the Boost for the full performance."),
+                                    { QCoreApplication::translate("Advisor","Enable the Boost"), { { "CPU_AMD_PSTATE", "boost", true } } }));
         }
 
         return findings;

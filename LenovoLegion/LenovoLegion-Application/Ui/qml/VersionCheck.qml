@@ -31,20 +31,20 @@ Item {
         const daemon = release(modules.value("daemon_version", modules.revision))
 
         if (daemon !== "" && daemon !== "0.0.0" && daemon !== application)
-            result.push("the daemon " + daemon)
+            result.push(qsTr("the daemon %1").arg(daemon))
 
         for (const module of (modules.data("kernel_modules", modules.revision) ?? [])) {
             const loaded = release(module.version)
 
             if (loaded !== "" && loaded !== "0.0.0" && loaded !== application)
-                result.push("the kernel module " + module.name + " " + loaded)
+                result.push(qsTr("the kernel module %1 %2").arg(module.name).arg(loaded))
         }
 
         return result
     }
 
     readonly property bool   mismatch: others.length > 0
-    readonly property string text: mismatch ? "Restart the system after the update: the application is " + application + ", "
-                                              + others.join(", ") + " (the daemon and the kernel modules are loaded at the boot)."
+    readonly property string text: mismatch ? qsTr("Restart the system after the update: the application is %1, %2 (the daemon and the kernel modules are loaded at the boot).")
+                                                  .arg(application).arg(others.join(", "))
                                             : ""
 }

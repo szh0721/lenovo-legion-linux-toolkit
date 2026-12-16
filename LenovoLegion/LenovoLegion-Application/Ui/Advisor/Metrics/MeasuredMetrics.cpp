@@ -9,6 +9,8 @@
 #include "../Rules/Common.h"
 #include "Common.h"
 
+#include <QCoreApplication>
+
 #include <algorithm>
 
 namespace LenovoLegionGui::Advisor::Metrics {
@@ -32,7 +34,8 @@ std::optional<double> partSamples(const Snapshot& snapshot,int window,const char
 
 MetricValue collecting()
 {
-    return { "collecting…", {}, "No samples yet, the daemon is collecting" };
+    return { QCoreApplication::translate("Advisor","collecting…"), {},
+             QCoreApplication::translate("Advisor","No samples yet, the daemon is collecting") };
 }
 
 }
@@ -45,8 +48,8 @@ class MetricMeasuredCpuPower : public Metric
 public:
 
     QString     id() const override       { return "measured-cpu-power"; }
-    QString     group() const override    { return "Measured"; }
-    QString     label() const override    { return "CPU power, last minute"; }
+    QString     group() const override    { return QCoreApplication::translate("Advisor","Measured"); }
+    QString     label() const override    { return QCoreApplication::translate("Advisor","CPU power, last minute"); }
     int         order() const override    { return 200; }
     QStringList dataTypes() const override { return { "POWER_STATISTICS", "CPU_POWER", "POWER_PROFILE" }; }
     QString     resetPart() const override { return "cpu_power"; }
@@ -69,16 +72,18 @@ public:
 
         MetricValue value;
 
-        value.text = "avg " + watts(*avg);
-
         if(const auto max = snapshot.number("POWER_STATISTICS",statisticsPath(window,"cpu_power_max")))
         {
-            value.text.append(", max " + watts(*max));
+            value.text = QCoreApplication::translate("Advisor","avg %1, max %2").arg(watts(*avg),watts(*max));
+        }
+        else
+        {
+            value.text = QCoreApplication::translate("Advisor","avg %1").arg(watts(*avg));
         }
 
         if(const auto limit = limitInMode(snapshot,"CPU_POWER","cpu_ltp_limit"))
         {
-            value.detail = "Sustained limit " + watts(*limit);
+            value.detail = QCoreApplication::translate("Advisor","Sustained limit %1").arg(watts(*limit));
         }
 
         return value;
@@ -132,7 +137,12 @@ private:
             return;
         }
 
-        value.columns = { "Core", "CPUs", "Throttle events", "Throttled ms", "Max °C", "Avg °C" };
+        value.columns = { QCoreApplication::translate("Advisor","Core"),
+                          QCoreApplication::translate("Advisor","CPUs"),
+                          QCoreApplication::translate("Advisor","Throttle events"),
+                          QCoreApplication::translate("Advisor","Throttled ms"),
+                          QCoreApplication::translate("Advisor","Max °C"),
+                          QCoreApplication::translate("Advisor","Avg °C") };
 
         for(const Row& row : rows)
         {
@@ -143,8 +153,8 @@ private:
 public:
 
     QString     id() const override       { return "measured-cpu-throttling"; }
-    QString     group() const override    { return "Measured"; }
-    QString     label() const override    { return "CPU thermal throttling, 10 min"; }
+    QString     group() const override    { return QCoreApplication::translate("Advisor","Measured"); }
+    QString     label() const override    { return QCoreApplication::translate("Advisor","CPU thermal throttling, 10 min"); }
     int         order() const override    { return 210; }
     QStringList dataTypes() const override { return { "POWER_STATISTICS" }; }
     QString     resetPart() const override { return "cpu_thermal"; }
@@ -179,11 +189,12 @@ public:
         /*
          * Without the throttling counters (AMD, older kernel) only the temperature is known
          */
-        value.text = share ? QString::number(*share,'f',*share < 10 ? 1 : 0).append(" % at the limit") : QString("not reported");
+        value.text = share ? QCoreApplication::translate("Advisor","%1 % at the limit").arg(QString::number(*share,'f',*share < 10 ? 1 : 0))
+                           : QCoreApplication::translate("Advisor","not reported");
 
         if(!share)
         {
-            value.detail = "The CPU has no throttling counters (e.g. AMD). ";
+            value.detail = QCoreApplication::translate("Advisor","The CPU has no throttling counters (e.g. AMD). ");
         }
 
         /*
@@ -197,37 +208,37 @@ public:
 
             if(pkg.value_or(0) > 0)
             {
-                parts.append(QString("%1× the whole CPU (its temperature or the PROCHOT signal: the notebook tells the CPU to slow "
-                                    "down, e.g. for a hot GPU or the power supply at its limit)").arg(pkg.value_or(0)));
+                parts.append(QCoreApplication::translate("Advisor","%1× the whole CPU (its temperature or the PROCHOT signal: the notebook tells the CPU to slow "
+                                                                   "down, e.g. for a hot GPU or the power supply at its limit)").arg(pkg.value_or(0)));
             }
 
             if(core.value_or(0) > 0)
             {
-                parts.append(QString("%1× single cores (short temperature peaks)").arg(core.value_or(0)));
+                parts.append(QCoreApplication::translate("Advisor","%1× single cores (short temperature peaks)").arg(core.value_or(0)));
             }
 
-            value.detail.append(parts.isEmpty() ? QString("No short throttles · ")
-                                                 : QString("Short throttles: ").append(parts.join(", ")).append(" · "));
+            value.detail.append(parts.isEmpty() ? QCoreApplication::translate("Advisor","No short throttles · ")
+                                                 : QCoreApplication::translate("Advisor","Short throttles: %1 · ").arg(parts.join(", ")));
         }
 
         if(max)
         {
-            value.detail.append(QString("Temperature up to %1 °C").arg(*max,0,'f',0));
+            value.detail.append(QCoreApplication::translate("Advisor","Temperature up to %1 °C").arg(*max,0,'f',0));
 
             if(const auto avg = snapshot.number("POWER_STATISTICS",statisticsPath(window,"cpu_temp_avg")))
             {
-                value.detail.append(QString(", average %1 °C").arg(*avg,0,'f',0));
+                value.detail.append(QCoreApplication::translate("Advisor",", average %1 °C").arg(*avg,0,'f',0));
             }
         }
 
         if(const auto limit = snapshot.number("POWER_STATISTICS","cpu_throttle_temperature"))
         {
-            value.detail.append(value.detail.isEmpty() ? "" : " · ").append(QString("throttles at %1 °C").arg(*limit,0,'f',0));
+            value.detail.append(value.detail.isEmpty() ? "" : " · ").append(QCoreApplication::translate("Advisor","throttles at %1 °C").arg(*limit,0,'f',0));
         }
 
         if(const double seconds = statisticsSeconds(snapshot,*samples); seconds < 600)
         {
-            value.detail.append(value.detail.isEmpty() ? "" : " · ").append(QString("collected for %1 s").arg(seconds,0,'f',0));
+            value.detail.append(value.detail.isEmpty() ? "" : " · ").append(QCoreApplication::translate("Advisor","collected for %1 s").arg(seconds,0,'f',0));
         }
 
         cores(snapshot,window,value);
@@ -244,8 +255,8 @@ class MetricMeasuredIgpuThrottling : public Metric
 public:
 
     QString     id() const override       { return "measured-igpu-throttling"; }
-    QString     group() const override    { return "Measured"; }
-    QString     label() const override    { return "iGPU throttling, 10 min"; }
+    QString     group() const override    { return QCoreApplication::translate("Advisor","Measured"); }
+    QString     label() const override    { return QCoreApplication::translate("Advisor","iGPU throttling, 10 min"); }
     int         order() const override    { return 220; }
     QStringList dataTypes() const override { return { "POWER_STATISTICS" }; }
 
@@ -267,7 +278,8 @@ public:
          */
         if(*samples <= 0 || count <= 0)
         {
-            return MetricValue { "iGPU idle", {}, "Measured only while the integrated GPU works (graphics, video on the iGPU)" };
+            return MetricValue { QCoreApplication::translate("Advisor","iGPU idle"), {},
+                                 QCoreApplication::translate("Advisor","Measured only while the integrated GPU works (graphics, video on the iGPU)") };
         }
 
         QString name;
@@ -286,11 +298,12 @@ public:
 
         if(share <= 0)
         {
-            return MetricValue { "none", {}, QString("The iGPU worked %1 s").arg(statisticsSeconds(snapshot,*samples),0,'f',0) };
+            return MetricValue { QCoreApplication::translate("Advisor","none"), {},
+                                 QCoreApplication::translate("Advisor","The iGPU worked %1 s").arg(statisticsSeconds(snapshot,*samples),0,'f',0) };
         }
 
-        return MetricValue { QString("%1 % of its work").arg(share,0,'f',0), {},
-                             QString("Most often by %1 · the iGPU worked %2 s").arg(name.toUpper()).arg(statisticsSeconds(snapshot,*samples),0,'f',0) };
+        return MetricValue { QCoreApplication::translate("Advisor","%1 % of its work").arg(share,0,'f',0), {},
+                             QCoreApplication::translate("Advisor","Most often by %1 · the iGPU worked %2 s").arg(name.toUpper()).arg(statisticsSeconds(snapshot,*samples),0,'f',0) };
     }
 };
 

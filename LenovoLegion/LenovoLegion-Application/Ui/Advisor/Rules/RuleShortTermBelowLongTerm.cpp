@@ -34,8 +34,10 @@ public:
 
         QList<Finding> findings;
 
-        check(snapshot,findings,"cpu_stp_limit","Short Term","cpu_ltp_limit","Long Term");
-        check(snapshot,findings,"cpu_pp_limit","Peak","cpu_stp_limit","Short Term");
+        check(snapshot,findings,"cpu_stp_limit",QCoreApplication::translate("Advisor","Short Term"),
+              "cpu_ltp_limit",QCoreApplication::translate("Advisor","Long Term"));
+        check(snapshot,findings,"cpu_pp_limit",QCoreApplication::translate("Advisor","Peak"),
+              "cpu_stp_limit",QCoreApplication::translate("Advisor","Short Term"));
 
         return findings;
     }
@@ -57,14 +59,14 @@ private:
 
         finding.id             = QString(id()).append(':').append(shorter);
         finding.severity       = Severity::Conflict;
-        finding.title          = QString("%1 power limit is below the %2 power limit").arg(shorterName,longerName);
-        finding.text           = QString("The %1 power limit (%2 W) is lower than the %3 power limit (%4 W). The CPU never goes above "
-                                         "%2 W, so the %3 limit is effectively %2 W.")
+        finding.title          = QCoreApplication::translate("Advisor","%1 power limit is below the %2 power limit").arg(shorterName,longerName);
+        finding.text           = QCoreApplication::translate("Advisor","The %1 power limit (%2 W) is lower than the %3 power limit (%4 W). The CPU never goes above "
+                                                                       "%2 W, so the %3 limit is effectively %2 W.")
                                      .arg(shorterName).arg(*shortLimit).arg(longerName).arg(*longLimit);
-        finding.recommendation = QString("Set the %1 power limit at least to %2 W, or lower the %3 power limit if %4 W is what you want.")
+        finding.recommendation = QCoreApplication::translate("Advisor","Set the %1 power limit at least to %2 W, or lower the %3 power limit if %4 W is what you want.")
                                      .arg(shorterName).arg(*longLimit).arg(longerName).arg(*shortLimit);
         finding.target         = "power";
-        finding.fix            = { QString("Set the %1 power limit to %2 W").arg(shorterName).arg(*longLimit),
+        finding.fix            = { QCoreApplication::translate("Advisor","Set the %1 power limit to %2 W").arg(shorterName).arg(*longLimit),
                                    { { "CPU_POWER", shorter + ".current_value", *longLimit } } };
 
         findings.append(finding);

@@ -9,6 +9,8 @@
 #include "../Rules/Common.h"
 #include "Common.h"
 
+#include <QCoreApplication>
+
 namespace LenovoLegionGui::Advisor::Metrics {
 
 using namespace Rules;
@@ -23,10 +25,10 @@ public:
 
     QString     id() const override       { return "cpu-sustained-power"; }
     QString     group() const override    { return "CPU"; }
-    QString     label() const override    { return "Sustained power"; }
+    QString     label() const override    { return QCoreApplication::translate("Advisor","Sustained power"); }
     int         order() const override    { return 10; }
     bool        headline() const override { return true; }
-    QString     headlineText(const MetricValue& value) const override { return "CPU " + value.text + " sustained"; }
+    QString     headlineText(const MetricValue& value) const override { return QCoreApplication::translate("Advisor","CPU %1 sustained").arg(value.text); }
     QStringList dataTypes() const override { return { "CPU_POWER", "BATTERY", "POWER_PROFILE" }; }
 
     std::optional<MetricValue> evaluate(const Snapshot& snapshot) const override
@@ -45,7 +47,7 @@ public:
         if(const auto shortTerm = limitInMode(snapshot,"CPU_POWER","cpu_stp_limit"); shortTerm && *shortTerm < effective)
         {
             effective = *shortTerm;
-            limits.append("the Short Term power limit");
+            limits.append(QCoreApplication::translate("Advisor","the Short Term power limit"));
         }
 
         if(const QString source = powerSourceLimit(snapshot); !source.isEmpty())
@@ -58,7 +60,7 @@ public:
 
         if(const auto crossLoading = limitInMode(snapshot,"CPU_POWER","cpu_clp_limit"); crossLoading && *crossLoading < effective)
         {
-            value.detail = "While the GPU is loaded as well: " + watts(*crossLoading) + " (Cross Loading limit)";
+            value.detail = QCoreApplication::translate("Advisor","While the GPU is loaded as well: %1 (Cross Loading limit)").arg(watts(*crossLoading));
         }
 
         return value;
@@ -74,7 +76,7 @@ public:
 
     QString     id() const override       { return "cpu-short-term-power"; }
     QString     group() const override    { return "CPU"; }
-    QString     label() const override    { return "Short term power"; }
+    QString     label() const override    { return QCoreApplication::translate("Advisor","Short term power"); }
     int         order() const override    { return 20; }
     QStringList dataTypes() const override { return { "CPU_POWER", "BATTERY", "POWER_PROFILE" }; }
 
@@ -94,7 +96,7 @@ public:
         if(const auto peak = limitInMode(snapshot,"CPU_POWER","cpu_pp_limit"); peak && *peak < effective)
         {
             effective = *peak;
-            limits.append("the Peak power limit");
+            limits.append(QCoreApplication::translate("Advisor","the Peak power limit"));
         }
 
         if(const QString source = powerSourceLimit(snapshot); !source.isEmpty())
@@ -118,7 +120,7 @@ public:
 
     QString     id() const override       { return "cpu-throttle-temperature"; }
     QString     group() const override    { return "CPU"; }
-    QString     label() const override    { return "Throttling temperature"; }
+    QString     label() const override    { return QCoreApplication::translate("Advisor","Throttling temperature"); }
     int         order() const override    { return 40; }
     QStringList dataTypes() const override { return { "CPU_POWER", "CPU_TCC", "POWER_PROFILE" }; }
 
@@ -146,7 +148,7 @@ public:
         if(tcc && *offset > 0 && (!limit || *tcc < *limit))
         {
             effective       = *tcc;
-            value.limitedBy = QString("the TCC offset (TjMax %1 °C - %2 °C)").arg(*tjmax).arg(*offset);
+            value.limitedBy = QCoreApplication::translate("Advisor","the TCC offset (TjMax %1 °C - %2 °C)").arg(*tjmax).arg(*offset);
         }
 
         value.text = QString::number(effective,'f',0).append(" °C");

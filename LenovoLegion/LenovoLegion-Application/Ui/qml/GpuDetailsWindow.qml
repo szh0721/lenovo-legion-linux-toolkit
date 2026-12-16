@@ -252,27 +252,27 @@ DetailWindow {
                         id: coreClock
                         Layout.preferredHeight: window.chartHeight
                         Layout.fillWidth: true
-                        title: "Core [%1 MHz]"
+                        title: qsTr("Core [%1 MHz]")
                         maximum: window.hm("gpu_clock.max_value")
-                        tooltip: "Core clock: " + Math.round(value) + " MHz\nRange: " + window.range("gpu_clock", "MHz")
+                        tooltip: qsTr("Core clock: %1 MHz\nRange: %2").arg(Math.round(value)).arg(window.range("gpu_clock", "MHz"))
                     }
 
                     HistoryChart {
                         id: smClock
                         Layout.preferredHeight: window.chartHeight
                         Layout.fillWidth: true
-                        title: "SM [%1 MHz]"
+                        title: qsTr("SM [%1 MHz]")
                         maximum: window.hm("sm_clock.max_value")
-                        tooltip: "Streaming multiprocessor clock: " + Math.round(value) + " MHz\nRange: " + window.range("sm_clock", "MHz")
+                        tooltip: qsTr("Streaming multiprocessor clock: %1 MHz\nRange: %2").arg(Math.round(value)).arg(window.range("sm_clock", "MHz"))
                     }
 
                     HistoryChart {
                         id: memoryClock
                         Layout.preferredHeight: window.chartHeight
                         Layout.fillWidth: true
-                        title: "Memory [%1 MHz]"
+                        title: qsTr("Memory [%1 MHz]")
                         maximum: window.hm("memory_clock.max_value")
-                        tooltip: "Memory clock: " + Math.round(value) + " MHz\nRange: " + window.range("memory_clock", "MHz")
+                        tooltip: qsTr("Memory clock: %1 MHz\nRange: %2").arg(Math.round(value)).arg(window.range("memory_clock", "MHz"))
                     }
                 }
             }
@@ -285,28 +285,28 @@ DetailWindow {
                         id: gpuUtilization
                         Layout.preferredHeight: window.chartHeight
                         Layout.fillWidth: true
-                        title: "GPU load [%1 %]"
+                        title: qsTr("GPU load [%1 %]")
                         maximum: 100
-                        tooltip: "GPU utilization: " + Math.round(value) + " % (time a kernel was running)"
+                        tooltip: qsTr("GPU utilization: %1 % (time a kernel was running)").arg(Math.round(value))
                     }
 
                     HistoryChart {
                         id: memoryUtilization
                         Layout.preferredHeight: window.chartHeight
                         Layout.fillWidth: true
-                        title: "Memory controller [%1 %]"
+                        title: qsTr("Memory controller [%1 %]")
                         maximum: 100
-                        tooltip: "Memory utilization: " + Math.round(value) + " % (time the memory was read or written)"
+                        tooltip: qsTr("Memory utilization: %1 % (time the memory was read or written)").arg(Math.round(value))
                     }
 
                     HistoryChart {
                         id: memoryUsed
                         Layout.preferredHeight: window.chartHeight
                         Layout.fillWidth: true
-                        title: "VRAM used [%1 MB]"
+                        title: qsTr("VRAM used [%1 MB]")
                         maximum: window.memoryTotal
                         warning: window.memoryTotal * 0.9
-                        tooltip: "Memory used: " + Math.round(value) + " MB of " + Math.round(window.memoryTotal) + " MB"
+                        tooltip: qsTr("Memory used: %1 MB of %2 MB").arg(Math.round(value)).arg(Math.round(window.memoryTotal))
                     }
                 }
             }
@@ -319,41 +319,42 @@ DetailWindow {
                         id: temperature
                         Layout.preferredHeight: window.chartHeight
                         Layout.fillWidth: true
-                        title: "Temperature [%1 °C]"
+                        title: qsTr("Temperature [%1 °C]")
                         // Slowdown threshold of NVML: critical, 10 °C under it warning
                         warning: window.slowdown > 0 ? window.slowdown - 10 : NaN
                         critical: window.slowdown > 0 ? window.slowdown : NaN
                         maximum: window.shutdown > 0 ? window.shutdown : 100
-                        tooltip: "Temperature: " + Math.round(value) + " °C\nSlowdown: " + window.slowdown + " °C\nShutdown: " + window.shutdown + " °C"
+                        tooltip: qsTr("Temperature: %1 °C\nSlowdown: %2 °C\nShutdown: %3 °C").arg(Math.round(value)).arg(window.slowdown).arg(window.shutdown)
                     }
 
                     HistoryChart {
                         id: power
                         Layout.preferredHeight: window.chartHeight
                         Layout.fillWidth: true
-                        title: "Power [%1 W]"
+                        title: qsTr("Power [%1 W]")
                         maximum: Math.floor(window.hm("power.max_value") / 1000)
                         warning: window.powerLimit * 0.95
-                        tooltip: "Power: " + Math.round(value) + " W\nLimit: " + Math.round(window.powerLimit) + " W\nRange: "
-                                 + Math.floor(window.hm("power.min_value") / 1000) + " – " + Math.floor(window.hm("power.max_value") / 1000) + " W"
+                        tooltip: qsTr("Power: %1 W\nLimit: %2 W\nRange: %3 – %4 W")
+                                     .arg(Math.round(value)).arg(Math.round(window.powerLimit))
+                                     .arg(Math.floor(window.hm("power.min_value") / 1000)).arg(Math.floor(window.hm("power.max_value") / 1000))
                     }
 
                     HistoryChart {
                         id: pcieRx
                         Layout.preferredHeight: window.chartHeight
                         Layout.fillWidth: true
-                        title: "PCIe RX [%1 MB/s]"
+                        title: qsTr("PCIe RX [%1 MB/s]")
                         maximum: window.pcieMax
-                        tooltip: "PCIe receive throughput: " + Math.round(value) + " MB/s of " + window.pcieMax + " MB/s"
+                        tooltip: qsTr("PCIe receive throughput: %1 MB/s of %2 MB/s").arg(Math.round(value)).arg(window.pcieMax)
                     }
 
                     HistoryChart {
                         id: pcieTx
                         Layout.preferredHeight: window.chartHeight
                         Layout.fillWidth: true
-                        title: "PCIe TX [%1 MB/s]"
+                        title: qsTr("PCIe TX [%1 MB/s]")
                         maximum: window.pcieMax
-                        tooltip: "PCIe transmit throughput: " + Math.round(value) + " MB/s of " + window.pcieMax + " MB/s"
+                        tooltip: qsTr("PCIe transmit throughput: %1 MB/s of %2 MB/s").arg(Math.round(value)).arg(window.pcieMax)
                     }
                 }
             }
@@ -368,34 +369,34 @@ DetailWindow {
             InfoSection {
                 Layout.fillWidth: true
 
-                title: "Clocks and memory"
+                title: qsTr("Clocks and memory")
                 onCopyRequested: (label, value) => window.copy(value)
 
                 rows: [
-                    { label: "Core clock",          value: window.range("gpu_clock", "MHz") },
-                    { label: "SM clock",            value: window.range("sm_clock", "MHz") },
-                    { label: "Memory clock",        value: window.range("memory_clock", "MHz") },
-                    { label: "Core clock offset",   value: window.offset("gpu_offset"),    hint: "GPU page" },
-                    { label: "Memory clock offset", value: window.offset("memory_offset"), hint: "GPU page" },
-                    { label: "VRAM",                value: window.gb(window.memoryTotal) + " GB (" + Math.round(window.memoryTotal) + " MB)" }
+                    { label: qsTr("Core clock"),          value: window.range("gpu_clock", "MHz") },
+                    { label: qsTr("SM clock"),            value: window.range("sm_clock", "MHz") },
+                    { label: qsTr("Memory clock"),        value: window.range("memory_clock", "MHz") },
+                    { label: qsTr("Core clock offset"),   value: window.offset("gpu_offset"),    hint: qsTr("GPU page") },
+                    { label: qsTr("Memory clock offset"), value: window.offset("memory_offset"), hint: qsTr("GPU page") },
+                    { label: qsTr("VRAM"),                value: window.gb(window.memoryTotal) + " GB (" + Math.round(window.memoryTotal) + " MB)" }
                 ]
             }
 
             InfoSection {
                 Layout.fillWidth: true
 
-                title: "Power, thermal and PCIe"
+                title: qsTr("Power, thermal and PCIe")
                 onCopyRequested: (label, value) => window.copy(value)
 
                 rows: [
-                    { label: "Power limit",       value: Math.round(window.hm("power.enforced_value") / 1000) + " W (default " + Math.round(window.hm("power.default_value") / 1000) + " W)",
-                      hint: "Enforced power limit of the driver and its default value" },
-                    { label: "Power range",       value: Math.floor(window.hm("power.min_value") / 1000) + " – " + Math.floor(window.hm("power.max_value") / 1000) + " W" },
-                    { label: "Slowdown at",       value: window.slowdown + " °C" },
-                    { label: "Shutdown at",       value: window.shutdown + " °C" },
-                    { label: "PCIe link",         value: "Gen " + window.hm("pcie.generation") + " x" + window.hm("pcie.width") + " (max Gen " + window.hm("pcie.generation_max") + " x" + window.hm("pcie.width_max") + ")",
-                      hint: "The link slows down when the GPU is idle" },
-                    { label: "PCIe max throughput", value: window.pcieMax + " MB/s" }
+                    { label: qsTr("Power limit"),       value: qsTr("%1 W (default %2 W)").arg(Math.round(window.hm("power.enforced_value") / 1000)).arg(Math.round(window.hm("power.default_value") / 1000)),
+                      hint: qsTr("Enforced power limit of the driver and its default value") },
+                    { label: qsTr("Power range"),       value: Math.floor(window.hm("power.min_value") / 1000) + " – " + Math.floor(window.hm("power.max_value") / 1000) + " W" },
+                    { label: qsTr("Slowdown at"),       value: window.slowdown + " °C" },
+                    { label: qsTr("Shutdown at"),       value: window.shutdown + " °C" },
+                    { label: qsTr("PCIe link"),         value: qsTr("Gen %1 x%2 (max Gen %3 x%4)").arg(window.hm("pcie.generation")).arg(window.hm("pcie.width")).arg(window.hm("pcie.generation_max")).arg(window.hm("pcie.width_max")),
+                      hint: qsTr("The link slows down when the GPU is idle") },
+                    { label: qsTr("PCIe max throughput"), value: window.pcieMax + " MB/s" }
                 ]
             }
         }

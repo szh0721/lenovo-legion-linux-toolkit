@@ -9,6 +9,8 @@
 #include "../Rules/Common.h"
 #include "Common.h"
 
+#include <QCoreApplication>
+
 namespace LenovoLegionGui::Advisor::Metrics {
 
 using namespace Rules;
@@ -26,8 +28,8 @@ class MetricMeasuredDgpuAwake : public Metric
 public:
 
     QString     id() const override       { return "measured-dgpu-awake"; }
-    QString     group() const override    { return "Measured"; }
-    QString     label() const override    { return "dGPU awake, 10 min"; }
+    QString     group() const override    { return QCoreApplication::translate("Advisor","Measured"); }
+    QString     label() const override    { return QCoreApplication::translate("Advisor","dGPU awake, 10 min"); }
     int         order() const override    { return 230; }
     QStringList dataTypes() const override { return { "POWER_STATISTICS" }; }
     QString     resetPart() const override { return "dgpu"; }
@@ -46,12 +48,13 @@ public:
 
         if(*samples <= 0 || !share)
         {
-            return MetricValue { "collecting…", {}, "No samples yet, the daemon is collecting" };
+            return MetricValue { QCoreApplication::translate("Advisor","collecting…"), {},
+                                 QCoreApplication::translate("Advisor","No samples yet, the daemon is collecting") };
         }
 
-        return MetricValue { QString("%1 % of the time").arg(*share,0,'f',0), {},
-                             *share < 1 ? QString("Powered down (runtime power management works)")
-                                        : QString("Collected for %1 s").arg(statisticsSeconds(snapshot,*samples),0,'f',0) };
+        return MetricValue { QCoreApplication::translate("Advisor","%1 % of the time").arg(*share,0,'f',0), {},
+                             *share < 1 ? QCoreApplication::translate("Advisor","Powered down (runtime power management works)")
+                                        : QCoreApplication::translate("Advisor","Collected for %1 s").arg(statisticsSeconds(snapshot,*samples),0,'f',0) };
     }
 };
 
@@ -63,8 +66,8 @@ class MetricMeasuredDgpuPower : public Metric
 public:
 
     QString     id() const override       { return "measured-dgpu-power"; }
-    QString     group() const override    { return "Measured"; }
-    QString     label() const override    { return "dGPU power, last minute"; }
+    QString     group() const override    { return QCoreApplication::translate("Advisor","Measured"); }
+    QString     label() const override    { return QCoreApplication::translate("Advisor","dGPU power, last minute"); }
     int         order() const override    { return 240; }
     QStringList dataTypes() const override { return { "NVIDIA_NWML" }; }
     QString     resetPart() const override { return "dgpu_power"; }
@@ -81,14 +84,16 @@ public:
 
         if(*samples <= 0)
         {
-            return MetricValue { "not measured", {}, "Measured only while the GPU is awake and the application runs (NVML is "
-                                                     "not opened for it, it would keep the GPU awake)" };
+            return MetricValue { QCoreApplication::translate("Advisor","not measured"), {},
+                                 QCoreApplication::translate("Advisor","Measured only while the GPU is awake and the application runs (NVML is "
+                                                                       "not opened for it, it would keep the GPU awake)") };
         }
 
         MetricValue value;
 
-        value.text = "avg " + watts(snapshot.number("NVIDIA_NWML",gpuStatisticsPath(window,"power_avg")).value_or(0)) +
-                     ", max " + watts(snapshot.number("NVIDIA_NWML",gpuStatisticsPath(window,"power_max")).value_or(0));
+        value.text = QCoreApplication::translate("Advisor","avg %1, max %2")
+                         .arg(watts(snapshot.number("NVIDIA_NWML",gpuStatisticsPath(window,"power_avg")).value_or(0)),
+                              watts(snapshot.number("NVIDIA_NWML",gpuStatisticsPath(window,"power_max")).value_or(0)));
 
         /*
          * The most frequent limit of the clocks in 10 minutes
@@ -109,8 +114,8 @@ public:
             }
         }
 
-        value.detail = share > 0 ? QString("Clocks limited by %1 for %2 % of the time").arg(name).arg(share,0,'f',0)
-                                 : QString("Clocks not limited");
+        value.detail = share > 0 ? QCoreApplication::translate("Advisor","Clocks limited by %1 for %2 % of the time").arg(name).arg(share,0,'f',0)
+                                 : QCoreApplication::translate("Advisor","Clocks not limited");
 
         return value;
     }

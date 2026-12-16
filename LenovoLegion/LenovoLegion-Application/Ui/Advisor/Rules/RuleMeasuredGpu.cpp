@@ -54,12 +54,12 @@ private:
         }
 
         findings.append(makeFinding(QString(id()).append(":awake-on-battery"),Severity::Warning,
-                                    "The discrete GPU is kept awake on the battery",
-                                    QString("In the last 10 minutes the discrete GPU was awake for %1 % of the time on the battery, which "
-                                            "costs 5 - 15 W. An application running on it (a browser, a game launcher, a monitoring "
-                                            "tool) or switched off runtime power management keeps it awake.").arg(*share,0,'f',0),
-                                    "Check which applications use the GPU (nvidia-smi) and close them, or start them on the "
-                                    "integrated GPU; Power down when idle must be on.","gpu"));
+                                    QCoreApplication::translate("Advisor","The discrete GPU is kept awake on the battery"),
+                                    QCoreApplication::translate("Advisor","In the last 10 minutes the discrete GPU was awake for %1 % of the time on the battery, which "
+                                                                          "costs 5 - 15 W. An application running on it (a browser, a game launcher, a monitoring "
+                                                                          "tool) or switched off runtime power management keeps it awake.").arg(*share,0,'f',0),
+                                    QCoreApplication::translate("Advisor","Check which applications use the GPU (nvidia-smi) and close them, or start them on the "
+                                                                          "integrated GPU; Power down when idle must be on."),"gpu"));
     }
 
     void powerCap(const Snapshot& snapshot,QList<Finding>& findings) const
@@ -90,12 +90,12 @@ private:
             const auto tgp = limitInMode(snapshot,"GPU_POWER","gpu_configurable_tgp");
 
             findings.append(makeFinding(QString(id()).append(":power-cap"),Severity::Info,
-                                        "The discrete GPU runs at its power limit",
-                                        QString("In the last 10 minutes the clocks of the GPU were limited by its power cap for %1 % of "
-                                                "the measured time%2: the power limit, not the temperature, sets its performance.")
+                                        QCoreApplication::translate("Advisor","The discrete GPU runs at its power limit"),
+                                        QCoreApplication::translate("Advisor","In the last 10 minutes the clocks of the GPU were limited by its power cap for %1 % of "
+                                                                              "the measured time%2: the power limit, not the temperature, sets its performance.")
                                             .arg(share,0,'f',0).arg(tgp ? QString(" (TGP %1 W)").arg(*tgp,0,'f',0) : QString()),
-                                        "For more GPU performance use a mode with a higher TGP, or raise the Configurable TGP in the "
-                                        "Custom mode.","power"));
+                                        QCoreApplication::translate("Advisor","For more GPU performance use a mode with a higher TGP, or raise the Configurable TGP in the "
+                                                                              "Custom mode."),"power"));
             return;
         }
     }
