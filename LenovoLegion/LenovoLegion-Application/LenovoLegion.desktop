@@ -1,9 +1,12 @@
 [Desktop Entry]
 Comment=Lenovo Legion laptop control application
+Comment[zh_CN]=联想拯救者笔记本性能、功耗、风扇与核心调优工具
 Exec=/opt/LenovoLegion/LenovoLegion
 GenericName=Lenovo Legion control
+GenericName[zh_CN]=联想拯救者硬件控制
 Icon=/opt/LenovoLegion/LenovoLegionIco.png
 Name=LenovoLegion
+Name[zh_CN]=联想拯救者工具箱
 NoDisplay=false
 Path=
 StartupNotify=false
