@@ -15,6 +15,7 @@
  * blacklisted: it binds the WMI GUID 8FC0DE0C (Fn keys) used by the events driver as well. Its features of the ACPI
  * device VPC2004 (conservation mode, USB charging, Fn lock, camera power) are provided by legion-acpi-vpc.c.
  */
+#include "legion-common.h"
 #include "legion-kernel-version.h"
 #include "legion-acpi-vpc.h"
 #include "legion-debugfs.h"
@@ -34,6 +35,66 @@
 #include <linux/dmi.h>
 #include <linux/init.h>
 #include <linux/module.h>
+#include <linux/sysfs.h>
+
+static int min_value_offset;
+static int max_value_offset;
+
+static int legion_limit_offset_set(const char *val,
+				   const struct kernel_param *kp)
+{
+	int v = 0;
+	int ret = kstrtoint(val, 10, &v);
+
+	if (ret)
+		return ret;
+
+	if (v < LEGION_LIMIT_OFFSET_MIN || v > LEGION_LIMIT_OFFSET_MAX)
+		return -EINVAL;
+
+	WRITE_ONCE(*(int *)kp->arg, v);
+	return 0;
+}
+
+static int legion_limit_offset_get(char *buf, const struct kernel_param *kp)
+{
+	return sysfs_emit(buf, "%d\n", READ_ONCE(*(int *)kp->arg));
+}
+
+static const struct kernel_param_ops legion_limit_offset_ops = {
+	.set = legion_limit_offset_set,
+	.get = legion_limit_offset_get,
+};
+
+module_param_cb(min_value_offset, &legion_limit_offset_ops, &min_value_offset,
+		0644);
+MODULE_PARM_DESC(
+	min_value_offset,
+	"Signed offset [-255..255] added to custom mode minimum limit values (default: 0)");
+module_param_cb(max_value_offset, &legion_limit_offset_ops, &max_value_offset,
+		0644);
+MODULE_PARM_DESC(
+	max_value_offset,
+	"Signed offset [-255..255] added to custom mode maximum limit values (default: 0)");
+
+void legion_limit_apply_offsets(u32 raw_min, u32 raw_max, u32 hard_max,
+				u32 *eff_min, u32 *eff_max)
+{
+	s64 min_v = (s64)raw_min + READ_ONCE(min_value_offset);
+	s64 max_v = (s64)raw_max + READ_ONCE(max_value_offset);
+
+	if (min_v < 0)
+		min_v = 0;
+	if (max_v < 0)
+		max_v = 0;
+	if (max_v > hard_max)
+		max_v = hard_max;
+	if (min_v > max_v)
+		min_v = max_v;
+
+	*eff_min = (u32)min_v;
+	*eff_max = (u32)max_v;
+}
 
 #define LEGION_MODEL(_family)                                       \
 	{                                                           \

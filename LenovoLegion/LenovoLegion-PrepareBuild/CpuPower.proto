@@ -37,4 +37,11 @@ message CPUPower
     Limit cpu_tmp_limit             = 7 [(legion.ui.field) = { label: "Temperature limit", unit: "°C", tooltip: "When the core reaches the temperature set in the thermal wall, it will automatically limit the frequency to control the temperature; this option can be used to limit the power consumption of the CPU.\n\nAMD: the Tctl temperature limit." }];
     Limit gpu_to_cpu_dynamic_boost  = 8 [(legion.ui.field) = { label: "GPU to CPU Dynamic Boost", unit: "W", tooltip: "This is the maximum additional power that can be allocated to the CPU from the GPU based on CPU usage. The higher the value, the better the performance of applications that use the CPU." }];
     Limit gpu_total_onac            = 9 [(legion.ui.field) = { label: "Total Processor Power Target In AC", unit: "W", tooltip: "The point at which the CPU triggers dynamic power consumption adjustment for the graphics card. Use this point as the setting value at which CPU and GPU dynamic power allocation begins." }];
+
+    // Custom mode (255) power/limit range offsets (same semantics as Lenovo Legion Toolkit GodMode):
+    // effective_min = max(0, firmware_min + min_value_offset), effective_max = max(0, firmware_max + max_value_offset)
+    int32 min_value_offset          = 10 [(legion.ui.field) = { label: "Min Value Offset", widget: SPIN, min: "-255", max: "255", default_value: "0",
+                                          tooltip: "Signed offset added to the minimum value of custom mode limits (e.g. -15 lowers the minimum by 15). Hardware/EC safeguards still apply." }];
+    int32 max_value_offset          = 11 [(legion.ui.field) = { label: "Max Value Offset", widget: SPIN, min: "-255", max: "255", default_value: "0",
+                                          tooltip: "Signed offset added to the maximum value of custom mode limits (e.g. +30 raises the maximum by 30). Hardware/EC safeguards still apply." }];
 }

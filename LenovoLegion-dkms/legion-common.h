@@ -9,6 +9,18 @@
 #ifndef LEGION_COMMON_H
 #define LEGION_COMMON_H
 
+#include <linux/types.h>
+
+/*
+ * Signed offset bounds for custom mode (255) power/limit min/max range overrides
+ * (matching Lenovo Legion Toolkit GodMode MinValueOffset / MaxValueOffset).
+ */
+#define LEGION_LIMIT_OFFSET_MIN (-255)
+#define LEGION_LIMIT_OFFSET_MAX 255
+
+void legion_limit_apply_offsets(u32 raw_min, u32 raw_max, u32 hard_max,
+				u32 *eff_min, u32 *eff_max);
+
 /*
  * Name of the kset of the attributes under each class device (/sys/class/<class>/<device>/attributes/<attribute>),
  * the same as the firmware-attributes class of the kernel

@@ -153,6 +153,16 @@ protected:
         return {};
     }
 
+    std::optional<legion::messages::Notification> notificationFor(const DataProvider::SubsystemEvent& event) override
+    {
+        if(event.m_action == DataProvider::SubsystemEvent::Action::CHANGED)
+        {
+            return notification(legion::messages::Notification::POWER_CONTROL_CHANGED);
+        }
+
+        return {};
+    }
+
     /*
      * Thermal mode -1: the current one (smart fan mode of the Legion WMI game zone).
      * customOnly: only in the custom mode (the limits of the other modes do not depend on the set values).
@@ -207,6 +217,8 @@ protected:
         if (storage.contains("cpu_pl1_tau"))              cpuPower.mutable_cpu_pl1_tau()->set_current_value(storage.value("cpu_pl1_tau").toUInt());
         if (storage.contains("gpu_total_onac"))           cpuPower.mutable_gpu_total_onac()->set_current_value(storage.value("gpu_total_onac").toUInt());
         if (storage.contains("gpu_to_cpu_dynamic_boost")) cpuPower.mutable_gpu_to_cpu_dynamic_boost()->set_current_value(storage.value("gpu_to_cpu_dynamic_boost").toUInt());
+        if (storage.contains("min_value_offset"))         cpuPower.set_min_value_offset(storage.value("min_value_offset").toInt());
+        if (storage.contains("max_value_offset"))         cpuPower.set_max_value_offset(storage.value("max_value_offset").toInt());
 
         return serialize(cpuPower);
     }
@@ -224,6 +236,10 @@ protected:
         if (cpuPower.has_cpu_pl1_tau())              storage.setValue("cpu_pl1_tau", cpuPower.cpu_pl1_tau().current_value());
         if (cpuPower.has_gpu_total_onac())           storage.setValue("gpu_total_onac", cpuPower.gpu_total_onac().current_value());
         if (cpuPower.has_gpu_to_cpu_dynamic_boost()) storage.setValue("gpu_to_cpu_dynamic_boost", cpuPower.gpu_to_cpu_dynamic_boost().current_value());
+        if (cpuPower.has_min_value_offset())         storage.setValue("min_value_offset", cpuPower.min_value_offset());
+        else                                         storage.remove("min_value_offset");
+        if (cpuPower.has_max_value_offset())         storage.setValue("max_value_offset", cpuPower.max_value_offset());
+        else                                         storage.remove("max_value_offset");
     }
 
 private:

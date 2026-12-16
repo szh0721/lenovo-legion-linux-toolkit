@@ -10,6 +10,7 @@
 #include <Drivers/SysFsDriverLegionCpuGpu.h>
 #include <Drivers/SysFsDriverLegionOther.h>
 #include <CpuGpuLimits.h>
+#include <LimitOffsets.h>
 #include <LimitSteps.h>
 
 #include <KitLog.h>
@@ -30,10 +31,14 @@ bool SysFsDataProviderCPUPower::legacy() const
 
 QByteArray SysFsDataProviderCPUPower::serializeAndGetData()
 {
-    legion::messages::CPUPower         cpuPower;
-    QByteArray                         byteArray;
-
     LOG_T(__PRETTY_FUNCTION__);
+
+    return serializeMessage(readData(LimitOffsets::readMinOffset(),LimitOffsets::readMaxOffset()));
+}
+
+legion::messages::CPUPower SysFsDataProviderCPUPower::readData(int minOffset,int maxOffset) const
+{
+    legion::messages::CPUPower         cpuPower;
 
     /*
      * Older firmware: limits of the custom mode from LENOVO_CPU_METHOD (no GPU to CPU dynamic boost, total on AC
@@ -50,9 +55,16 @@ QByteArray SysFsDataProviderCPUPower::serializeAndGetData()
         CpuGpuLimits::read(cpu.m_apus_pptp_limit,cpuPower.mutable_apus_pptp_limit());
         CpuGpuLimits::read(cpu.m_cpu_tmp_limit,cpuPower.mutable_cpu_tmp_limit());
 
+        if(LimitOffsets::available())
+        {
+            cpuPower.set_min_value_offset(minOffset);
+            cpuPower.set_max_value_offset(maxOffset);
+            LimitOffsets::applyToCustomMode<legion::messages::CPUPower::Limit>(cpuPower,minOffset,maxOffset);
+        }
+
         LimitSteps::fill<legion::messages::CPUPower::Limit>(cpuPower);
 
-        return serializeMessage(cpuPower);
+        return cpuPower;
     }
 
     try {
@@ -270,15 +282,16 @@ QByteArray SysFsDataProviderCPUPower::serializeAndGetData()
         throw;
     }
 
-    LimitSteps::fill<legion::messages::CPUPower::Limit>(cpuPower);
-
-    byteArray.resize(cpuPower.ByteSizeLong());
-    if(!cpuPower.SerializeToArray(byteArray.data(),byteArray.size()))
+    if(LimitOffsets::available())
     {
-        THROW_EXCEPTION(exception_T,DataProvider::ERROR_CODES::SERIALIZE_ERROR,"Serialize of data message error !");
+        cpuPower.set_min_value_offset(minOffset);
+        cpuPower.set_max_value_offset(maxOffset);
+        LimitOffsets::applyToCustomMode<legion::messages::CPUPower::Limit>(cpuPower,minOffset,maxOffset);
     }
 
-    return byteArray;
+    LimitSteps::fill<legion::messages::CPUPower::Limit>(cpuPower);
+
+    return cpuPower;
 }
 
 QByteArray SysFsDataProviderCPUPower::deserializeAndSetData(const QByteArray &data)
@@ -293,7 +306,75 @@ QByteArray SysFsDataProviderCPUPower::deserializeAndSetData(const QByteArray &da
         THROW_EXCEPTION(exception_T,DataProvider::DataProvider::ERROR_CODES::INVALID_DATA,"Parse of data message error !");
     }
 
+    /*
+     * Apply custom mode limit offsets before validating/writing power limits so a single request (or saved profile)
+     * can raise max_value_offset / lower min_value_offset and write expanded limits atomically.
+     */
+    bool offsetsChanged = false;
+
+    if(cpuPower.has_min_value_offset() || cpuPower.has_max_value_offset())
+    {
+        if(LimitOffsets::available())
+        {
+            WriteBatch offsetBatch(*this);
+
+            if(cpuPower.has_min_value_offset())
+            {
+                const int val = cpuPower.min_value_offset();
+                if(val >= LimitOffsets::OFFSET_MIN && val <= LimitOffsets::OFFSET_MAX)
+                {
+                    if(val != LimitOffsets::readMinOffset())
+                    {
+                        if(offsetBatch.set(LimitOffsets::MIN_OFFSET_PATH,static_cast<qint32>(val),"min_value_offset"))
+                        {
+                            offsetsChanged = true;
+                        }
+                    }
+                }
+                else
+                {
+                    skipField(Origin::REQUEST,QString("min_value_offset=%1").arg(val),"range <-255,255>");
+                    cpuPower.clear_min_value_offset();
+                }
+            }
+
+            if(cpuPower.has_max_value_offset())
+            {
+                const int val = cpuPower.max_value_offset();
+                if(val >= LimitOffsets::OFFSET_MIN && val <= LimitOffsets::OFFSET_MAX)
+                {
+                    if(val != LimitOffsets::readMaxOffset())
+                    {
+                        if(offsetBatch.set(LimitOffsets::MAX_OFFSET_PATH,static_cast<qint32>(val),"max_value_offset"))
+                        {
+                            offsetsChanged = true;
+                        }
+                    }
+                }
+                else
+                {
+                    skipField(Origin::REQUEST,QString("max_value_offset=%1").arg(val),"range <-255,255>");
+                    cpuPower.clear_max_value_offset();
+                }
+            }
+
+            offsetBatch.finish();
+        }
+    }
+
     settable(cpuPower,Origin::REQUEST);
+
+    auto notifyOffsets = qScopeGuard([this,offsetsChanged] {
+        if(offsetsChanged)
+        {
+            emit dataProviderEvent(DataProvider::SubsystemEvent {
+                .m_dataType                       = this->m_dataType,
+                .m_action                         = DataProvider::SubsystemEvent::Action::CHANGED,
+                .m_DataProviderSpecificEventType  = "limit_offsets",
+                .m_DataProviderSpecificEventValue = {}
+            });
+        }
+    });
 
     /*
      * Older firmware: the order of Lenovo Legion Toolkit (long term, short term, peak, cross loading, APU sPPT,
@@ -378,10 +459,58 @@ void SysFsDataProviderCPUPower::settable(legion::messages::CPUPower &cpuPower, O
      */
     constexpr int mode = legion::messages::PowerProfile::POWER_PROFILE_CUSTOM;
 
+    int effectiveMinOffset = LimitOffsets::readMinOffset();
+    int effectiveMaxOffset = LimitOffsets::readMaxOffset();
+
+    if(cpuPower.has_min_value_offset())
+    {
+        const int val = cpuPower.min_value_offset();
+        if(!LimitOffsets::available())
+        {
+            if(val != 0 && origin != Origin::STATE)
+            {
+                skipField(origin,QString("min_value_offset=%1").arg(val),"kernel module does not support limit offsets");
+            }
+            cpuPower.clear_min_value_offset();
+        }
+        else if(val < LimitOffsets::OFFSET_MIN || val > LimitOffsets::OFFSET_MAX)
+        {
+            skipField(origin,QString("min_value_offset=%1").arg(val),"range <-255,255>");
+            cpuPower.clear_min_value_offset();
+        }
+        else
+        {
+            effectiveMinOffset = val;
+        }
+    }
+
+    if(cpuPower.has_max_value_offset())
+    {
+        const int val = cpuPower.max_value_offset();
+        if(!LimitOffsets::available())
+        {
+            if(val != 0 && origin != Origin::STATE)
+            {
+                skipField(origin,QString("max_value_offset=%1").arg(val),"kernel module does not support limit offsets");
+            }
+            cpuPower.clear_max_value_offset();
+        }
+        else if(val < LimitOffsets::OFFSET_MIN || val > LimitOffsets::OFFSET_MAX)
+        {
+            skipField(origin,QString("max_value_offset=%1").arg(val),"range <-255,255>");
+            cpuPower.clear_max_value_offset();
+        }
+        else
+        {
+            effectiveMaxOffset = val;
+        }
+    }
+
     /*
-     * Descriptors of the limits from the hardware (separate copy, the message may be the current state itself)
+     * Descriptors of the limits from the hardware (using effective offsets so CHECK of a profile with
+     * offsets + expanded limits validates accurately without mutating kernel parameters)
      */
-    const auto current = parseMessage<legion::messages::CPUPower>(serializeAndGetData());
+    const auto current = readData(effectiveMinOffset,effectiveMaxOffset);
 
     /*
      * Peak power limit and APU sPPT: only when the firmware has them (e.g. AMD), a limit the kernel driver does not

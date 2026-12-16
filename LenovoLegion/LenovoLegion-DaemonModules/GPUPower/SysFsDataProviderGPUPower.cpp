@@ -10,6 +10,7 @@
 #include <Drivers/SysFsDriverLegionCpuGpu.h>
 #include <Drivers/SysFsDriverLegionOther.h>
 #include <CpuGpuLimits.h>
+#include <LimitOffsets.h>
 #include <LimitSteps.h>
 
 #include <GPUPower.pb.h>
@@ -47,6 +48,11 @@ QByteArray SysFsDataProviderGPUPower::serializeAndGetData()
         CpuGpuLimits::read(gpu.m_gpu_temperature_limit,power.mutable_gpu_temperature_limit());
 
         power.set_ctgp_offset(true);
+
+        if(LimitOffsets::available())
+        {
+            LimitOffsets::applyToCustomMode<legion::messages::GPUPower::Limit>(power,LimitOffsets::readMinOffset(),LimitOffsets::readMaxOffset());
+        }
 
         LimitSteps::fill<legion::messages::GPUPower::Limit>(power);
 
@@ -187,6 +193,11 @@ QByteArray SysFsDataProviderGPUPower::serializeAndGetData()
         }
 
         throw;
+    }
+
+    if(LimitOffsets::available())
+    {
+        LimitOffsets::applyToCustomMode<legion::messages::GPUPower::Limit>(power,LimitOffsets::readMinOffset(),LimitOffsets::readMaxOffset());
     }
 
     LimitSteps::fill<legion::messages::GPUPower::Limit>(power);

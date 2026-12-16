@@ -29,6 +29,7 @@ public:
 
 private:
 
+    legion::messages::CPUPower readData(int minOffset,int maxOffset) const;
     void settable(legion::messages::CPUPower& cpuPower,Origin origin);
 
     /*

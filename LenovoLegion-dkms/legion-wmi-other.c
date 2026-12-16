@@ -9,6 +9,7 @@
  * modified and extended for the Lenovo Legion Linux Toolkit:
  *   Copyright (C) 2025 Derek J. Clark <derekjohn.clark@gmail.com>
  */
+#include "legion-common.h"
 #include "legion-wmi-other.h"
 #include "legion-wmi-capdata01.h"
 #include "legion-wmi-capdata00.h"
@@ -247,10 +248,15 @@ int legion_wmi_other_feature_set(const struct legion_wmi_other_priv *priv,
 		return -EOPNOTSUPP;
 
 	ret = legion_wmi_other_feature_discrete(priv, feature_id_custom, value);
-	if (ret == -ENOENT)
+	if (ret == -ENOENT) {
+		u32 eff_min = 0, eff_max = 0;
+
+		legion_limit_apply_offsets(capdata.min_value, capdata.max_value,
+					   U32_MAX, &eff_min, &eff_max);
 		ret = (capdata.max_value == 0 && capdata.min_value == 0) ||
-		      value < capdata.min_value || value > capdata.max_value ?
+		      value < eff_min || value > eff_max ?
 			      -EINVAL : 0;
+	}
 
 	if (ret)
 		return ret;

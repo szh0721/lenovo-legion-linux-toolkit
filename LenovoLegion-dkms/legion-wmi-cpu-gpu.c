@@ -288,8 +288,17 @@ int legion_wmi_cpu_gpu_write(struct legion_wmi_cpu_gpu_priv *priv,
 	if (err)
 		return err;
 
-	if (value < min || value > max || (step && (value - min) % step))
-		return -EINVAL;
+	{
+		u32 eff_min = 0, eff_max = 0;
+		const u32 hard_max = limit->item_size == 1 ? U8_MAX : U32_MAX;
+
+		legion_limit_apply_offsets(min, max, hard_max, &eff_min,
+					   &eff_max);
+		if (value < eff_min || value > eff_max ||
+		    (eff_min == min && eff_max == max && step &&
+		     (value - min) % step))
+			return -EINVAL;
+	}
 
 	if (limit->item_size == 1)
 		argument[0] = value;
