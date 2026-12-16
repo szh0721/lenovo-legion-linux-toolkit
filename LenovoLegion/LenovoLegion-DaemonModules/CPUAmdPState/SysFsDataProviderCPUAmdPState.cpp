@@ -122,7 +122,28 @@ QByteArray SysFsDataProviderCPUAmdPState::deserializeAndSetData(const QByteArray
 
 QStringList SysFsDataProviderCPUAmdPState::settableEpp(const SysFsDriverCPUAmdPState::AmdPState& amd) const
 {
-    if(amd.m_eppAvailable.empty())
+    std::filesystem::path availablePath = amd.m_eppAvailable;
+
+    /*
+     * With mixed governors (e.g. policy0 on performance and other policies on powersave),
+     * amd-pstate reports only "performance" for policies on performance: read available
+     * preferences from the first online non-performance policy when present.
+     */
+    for(size_t i = 0; i < amd.m_epp.size(); ++i)
+    {
+        const auto governor = getOptionalData(amd.m_eppGovernor[i]);
+        if(governor.has_value() && !governor->trimmed().isEmpty() && governor->trimmed() != "performance")
+        {
+            const std::filesystem::path candidate = amd.m_epp[i].parent_path() / "energy_performance_available_preferences";
+            if(std::filesystem::exists(candidate))
+            {
+                availablePath = candidate;
+                break;
+            }
+        }
+    }
+
+    if(availablePath.empty())
     {
         return {};
     }
@@ -130,7 +151,7 @@ QStringList SysFsDataProviderCPUAmdPState::settableEpp(const SysFsDriverCPUAmdPS
     /*
      * "custom" only marks a raw EPP number, the kernel rejects it (EINVAL)
      */
-    QStringList available = getData(amd.m_eppAvailable).split(' ',Qt::SkipEmptyParts);
+    QStringList available = getData(availablePath).split(' ',Qt::SkipEmptyParts);
 
     available.removeAll("custom");
 
@@ -230,10 +251,22 @@ legion::messages::CPUAmdPState SysFsDataProviderCPUAmdPState::read() const
 
     if(!amd.m_epp.empty())
     {
+        std::filesystem::path eppPath = amd.m_epp.front();
+
+        for(size_t i = 0; i < amd.m_epp.size(); ++i)
+        {
+            const auto governor = getOptionalData(amd.m_eppGovernor[i]);
+            if(governor.has_value() && !governor->trimmed().isEmpty() && governor->trimmed() != "performance")
+            {
+                eppPath = amd.m_epp[i];
+                break;
+            }
+        }
+
         /*
          * Dynamic EPP (by the platform profile) is read as "dynamic(profile:<name>)", written as "dynamic"
          */
-        QString epp = getData(amd.m_epp.front()).trimmed();
+        QString epp = getData(eppPath).trimmed();
 
         if(epp.startsWith("dynamic("))
         {
