@@ -19,8 +19,11 @@
 
 #include <KitLog.h>
 
+#include <QRegularExpression>
+
 #include <algorithm>
 #include <chrono>
+#include <system_error>
 
 
 namespace LenovoLegionDaemon::Kit {
@@ -28,6 +31,91 @@ namespace LenovoLegionDaemon::Kit {
 SysFsDataProviderHWMon::SysFsDataProviderHWMon(SysFsDriverManager* sysFsDriverManager) : SysFsDataProvider(sysFsDriverManager,dataType) {}
 
 
+
+void SysFsDataProviderHWMon::discoverCcdTemps()
+{
+    m_ccdTemps.clear();
+    m_ccdTempsDiscovered = true;
+
+    static const std::filesystem::path hwmonRoot("/sys/class/hwmon");
+    static const QRegularExpression    tccdRe(QStringLiteral("^Tccd(\\d+)$"), QRegularExpression::CaseInsensitiveOption);
+
+    std::error_code ec;
+    if(!std::filesystem::exists(hwmonRoot, ec))
+    {
+        return;
+    }
+
+    for(const auto& dir : std::filesystem::directory_iterator(hwmonRoot, ec))
+    {
+        if(ec)
+        {
+            break;
+        }
+
+        const auto nameOpt = getOptionalData(dir.path() / "name");
+        if(!nameOpt)
+        {
+            continue;
+        }
+
+        const QString name = nameOpt->trimmed();
+        if(name != QLatin1String("k10temp") && name != QLatin1String("zenpower") && name != QLatin1String("zenpower3"))
+        {
+            continue;
+        }
+
+        std::error_code fileEc;
+        for(const auto& file : std::filesystem::directory_iterator(dir.path(), fileEc))
+        {
+            if(fileEc)
+            {
+                break;
+            }
+
+            const std::string fname = file.path().filename().string();
+            if(fname.rfind("temp", 0) != 0 || fname.size() <= 10 || fname.compare(fname.size() - 6, 6, "_label") != 0)
+            {
+                continue;
+            }
+
+            const auto labelOpt = getOptionalData(file.path());
+            if(!labelOpt)
+            {
+                continue;
+            }
+
+            const QString label = labelOpt->trimmed();
+            const auto    match = tccdRe.match(label);
+            if(!match.hasMatch())
+            {
+                continue;
+            }
+
+            const std::filesystem::path inputPath = dir.path() / (fname.substr(0, fname.size() - 6) + "_input");
+            std::error_code             inputEc;
+            if(!std::filesystem::exists(inputPath, inputEc))
+            {
+                continue;
+            }
+
+            m_ccdTemps.push_back(CcdTempSensor{
+                .label = label,
+                .input = inputPath,
+                .order = match.captured(1).toInt()
+            });
+        }
+
+        if(!m_ccdTemps.empty())
+        {
+            break;
+        }
+    }
+
+    std::sort(m_ccdTemps.begin(), m_ccdTemps.end(), [](const CcdTempSensor& a, const CcdTempSensor& b) {
+        return a.order < b.order;
+    });
+}
 
 legion::messages::HardwareMonitor SysFsDataProviderHWMon::read()
 {
@@ -135,6 +223,31 @@ legion::messages::HardwareMonitor SysFsDataProviderHWMon::read()
         }
     }
 
+    if(!m_ccdTempsDiscovered)
+    {
+        discoverCcdTemps();
+    }
+
+    for(const auto& ccd : m_ccdTemps)
+    {
+        const auto raw = getOptionalData(ccd.input);
+        if(!raw)
+        {
+            continue;
+        }
+
+        bool        ok    = false;
+        const int   milli = raw->trimmed().toInt(&ok);
+        if(!ok || milli < 0)
+        {
+            continue;
+        }
+
+        auto* temp = hardwareMonitoring.add_cpu_die_temps();
+        temp->set_temp_label(ccd.label.toStdString());
+        temp->set_temp_value(static_cast<uint32_t>(milli));
+    }
+
     return hardwareMonitoring;
 }
 
@@ -233,6 +346,7 @@ void SysFsDataProviderHWMon::setHistory(bool enabled, uint32_t minutes)
 void SysFsDataProviderHWMon::init()
 {
     clean();
+    discoverCcdTemps();
 
     if(m_historyEnabled)
     {
@@ -250,6 +364,8 @@ void SysFsDataProviderHWMon::clean()
 
     m_samples.clear();
     m_lastEnergy.reset();
+    m_ccdTemps.clear();
+    m_ccdTempsDiscovered = false;
 }
 
 void SysFsDataProviderHWMon::timerEvent(QTimerEvent *event)
@@ -367,6 +483,11 @@ void SysFsDataProviderHWMon::sample()
         sample.temps.push_back(static_cast<float>(temp.temp_value() / 1000.0));
     }
 
+    for(const auto& ccd : data.cpu_die_temps())
+    {
+        sample.ccdTemps.push_back(static_cast<float>(ccd.temp_value() / 1000.0));
+    }
+
     for(const auto& fan : data.legion().fans())
     {
         sample.fans.push_back(static_cast<float>(fan.fan_speed()));
@@ -465,12 +586,18 @@ void SysFsDataProviderHWMon::history(legion::messages::HardwareMonitor &data) co
         series("cpu_freq_e",[](const Sample& sample) { return sample.freqE; });
     }
 
-    const size_t temps = m_samples.back().temps.size();
-    const size_t fans  = m_samples.back().fans.size();
+    const size_t temps    = m_samples.back().temps.size();
+    const size_t ccdTemps = m_samples.back().ccdTemps.size();
+    const size_t fans     = m_samples.back().fans.size();
 
     for(size_t i = 0; i < temps; ++i)
     {
         series(QString("temp%1").arg(i),[i](const Sample& sample) { return i < sample.temps.size() ? sample.temps[i] : qQNaN(); });
+    }
+
+    for(size_t i = 0; i < ccdTemps; ++i)
+    {
+        series(QString("ccd_temp%1").arg(i),[i](const Sample& sample) { return i < sample.ccdTemps.size() ? sample.ccdTemps[i] : qQNaN(); });
     }
 
     for(size_t i = 0; i < fans; ++i)

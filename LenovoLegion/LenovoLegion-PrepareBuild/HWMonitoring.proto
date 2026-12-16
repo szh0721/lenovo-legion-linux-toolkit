@@ -46,8 +46,8 @@ message HardwareMonitor
     message Series {
         string         name   = 1;      // "cpu_power" (W), "cpu_freq", "cpu_freq_p", "cpu_freq_e" (MHz, average of the
                                         // online threads, P / E only on a hybrid CPU), "igpu_load" (%, with an iGPU),
-                                        // "temp<i>" (°C), "fan<i>" (RPM),
-                                        // <i> = the index of legion.temps / legion.fans
+                                        // "temp<i>" (°C), "ccd_temp<i>" (°C, AMD k10temp/zenpower Tccd*), "fan<i>" (RPM),
+                                        // <i> = the index of legion.temps / cpu_die_temps / legion.fans
         repeated float values = 2;      // NaN: no value in the sample
     }
 
@@ -63,6 +63,9 @@ message HardwareMonitor
     History             history         = 4;   // only for a request with history
     bool                history_enabled = 5;   // the history is collected (default true, saved)
     uint32              history_minutes = 6;   // length of the history: 10 (default) or 30 minutes (saved)
+
+    // Per-CCD die temperatures from AMD k10temp / zenpower (e.g. Tccd1, Tccd2), empty when unavailable
+    repeated Temp       cpu_die_temps   = 7;
 }
 
 /*

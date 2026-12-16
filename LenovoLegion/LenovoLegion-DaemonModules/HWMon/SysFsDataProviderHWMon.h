@@ -16,6 +16,7 @@
 
 #include <chrono>
 #include <deque>
+#include <filesystem>
 #include <optional>
 #include <vector>
 
@@ -57,6 +58,13 @@ protected:
 
 private:
 
+    struct CcdTempSensor
+    {
+        QString               label;
+        std::filesystem::path input;
+        int                   order = 0;
+    };
+
     struct Sample
     {
         float              cpuPower = qQNaN();
@@ -65,9 +73,11 @@ private:
         float              freqE    = qQNaN();
         float              igpuLoad = qQNaN();      // %
         std::vector<float> temps;
+        std::vector<float> ccdTemps;
         std::vector<float> fans;
     };
 
+    void discoverCcdTemps();
     legion::messages::HardwareMonitor read();
 
     void sample();
@@ -96,6 +106,9 @@ private:
 
     std::optional<quint64> m_lastIdle;          // Intel iGPU: RC6 time of the previous sample, ms
     std::chrono::steady_clock::time_point m_lastIdleTime;
+
+    std::vector<CcdTempSensor> m_ccdTemps;
+    bool                       m_ccdTempsDiscovered = false;
 
     /*
      * Load of the integrated GPU (%): amdgpu gpu_busy_percent, Intel the time out of RC6 per time; NaN without an iGPU
